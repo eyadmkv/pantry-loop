@@ -688,16 +688,22 @@ internal fun QuickAddSheetContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
+                // The field is a field: the same fill and rounded edge every other
+                // input in the app has, so three typed lines do not read as body text.
+                val fieldColors = LocalPantryColors.current
                 BasicTextField(
                     value = text,
                     onValueChange = onText,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                     ),
-                    cursorBrush = SolidColor(LocalPantryColors.current.tint),
+                    cursorBrush = SolidColor(fieldColors.tint),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 120.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(fieldColors.fill)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                         .testTag("quick-add-field"),
                 )
                 Spacer(Modifier.height(8.dp))
@@ -712,7 +718,14 @@ internal fun QuickAddSheetContent(
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) {
+                    // Cancel is the way out, not the action: it does not wear the
+                    // accent, so the screen has one primary.
+                    TextButton(
+                        onClick = onDismiss,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    ) {
                         Text(stringResource(R.string.action_cancel))
                     }
                     TextButton(onClick = onAdd, enabled = parsed.isNotEmpty()) {
