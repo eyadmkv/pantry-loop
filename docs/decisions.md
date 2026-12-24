@@ -88,3 +88,50 @@ part that is real evidence: it measures the drawn tint over a known colour.
 Glass surface alpha is chosen from blur availability, not from a constant
 (`glassSurfaceAlpha` in `ui/components/Glass.kt`): 0.72 with a blur, 0.95 without,
 so a device below API 31 gets a clean solid pill instead of legible content.
+
+## DEC-038: The backup is a plain JSON file, and a restore can be undone
+
+Date: 2026-12-25. Status: accepted.
+
+This app is local only on one device (DEC-006, DEC-009), so there is no second copy
+of the database anywhere. Export writes every local table to one indented JSON file
+with a schema version; restore replaces the database with the contents of one.
+
+**Why JSON and not a copy of the SQLite file.** The point of a backup is that it
+outlives the app that wrote it. A database file is tied to the schema version that
+produced it: a build with a different schema cannot open it, and a person cannot read
+it, repair a typo in it, or diff two of them. JSON costs size and buys all three, and
+its fields are additive, so a later build reads an earlier file by filling defaults.
+The file stays uncompressed and indented for the same reason: a backup nobody can
+open is a promise, not a backup.
+
+**Schema 2.** Schema 1 dropped fields that arrived after it was written: a leftover's
+source, the day it was cooked and its shelf life (DEC-032, DEC-033), the archive
+tombstone on categories, places and shopping lists, and the place names snapshotted
+on a movement. Restoring a schema 1 file gives every lot the source `PURCHASE`, which
+is what a lot meant in that build. A schema 1 file is what the 0.3.0 and 0.4.0 builds
+produce, so it must keep restoring.
+
+**What the file does not carry.** `workspaceId` and the `version` counters: there is
+one local workspace and no server, so they would be numbers with no meaning on the
+receiving device. Preferences (language, theme, the expiry window, reminders): they
+are settings about the app, not the pantry, and restoring a file should not silently
+change the language someone is reading.
+
+**Restore is destructive, so it is confirmed and undoable.** The confirmation counts
+what is on the device now and what is in the file, so the two can be compared before
+anything is replaced; a sentence that only says "your data will be replaced" is a
+warning label, not a confirmation. What the restore displaced is kept in memory and
+offered back through the app's one undo bar, and reminders are cancelled and
+rescheduled from the restored database so none points at a lot that no longer exists.
+The undo lasts until the app closes, which the confirmation says.
+
+**Reading a file can fail, and that is not a crash.** The picker accepts any file, so
+a photo will arrive eventually. The file is read and parsed where it is picked, and a
+failure becomes a line of text in the Data section.
+
+**Getting it off the phone.** Save writes through the system file picker; Send hands
+the same file to the share sheet through a FileProvider content URI in the app's
+cache, with a read grant for the share only. The shopping list already leaves as text
+(see "Added without a planning-document counterpart"); this is the same idea for a
+file, and it is the only way a backup reaches a person who will not install the app.

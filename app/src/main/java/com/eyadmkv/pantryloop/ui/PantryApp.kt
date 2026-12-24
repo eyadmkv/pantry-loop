@@ -301,6 +301,7 @@ fun PantryApp(
                     ),
                     exportJson = { onReady, onError -> vm.exportJson(onReady, onError) },
                     restoreJson = { json, onDone, onError -> vm.restoreJson(json, onDone, onError) },
+                    undoRestore = { onDone, onError -> vm.undoRestore(onDone, onError) },
                 )
 
                 is Route.Details -> {

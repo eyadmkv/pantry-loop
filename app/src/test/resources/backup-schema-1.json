@@ -1,0 +1,149 @@
+{
+  "app": "Pantry Loop",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-24T22:32:11.902932306Z",
+  "categories": [
+    {
+      "id": "cat-dairy",
+      "key": "dairy",
+      "sortOrder": 1
+    },
+    {
+      "id": "cat-veg",
+      "key": "vegetables",
+      "sortOrder": 2
+    },
+    {
+      "id": "cat-old",
+      "name": "Bulk",
+      "sortOrder": 3
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc-pantry",
+      "key": "pantry",
+      "sortOrder": 1
+    },
+    {
+      "id": "loc-fridge",
+      "key": "fridge",
+      "sortOrder": 2
+    },
+    {
+      "id": "loc-garage",
+      "name": "Garage shelf",
+      "sortOrder": 3
+    }
+  ],
+  "foods": [
+    {
+      "id": "food-milk",
+      "name": "Milk",
+      "normalizedName": "milk",
+      "defaultUnit": "l",
+      "categoryId": "cat-dairy",
+      "trackingMode": "QUANTITY",
+      "lowThreshold": 1,
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    },
+    {
+      "id": "food-stew",
+      "name": "Lentil stew",
+      "normalizedName": "lentil stew",
+      "categoryId": "cat-veg",
+      "trackingMode": "QUANTITY",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    },
+    {
+      "id": "food-eggs",
+      "name": "Eggs",
+      "normalizedName": "eggs",
+      "trackingMode": "STOCK_STATE",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    }
+  ],
+  "lots": [
+    {
+      "id": "lot-milk",
+      "foodId": "food-milk",
+      "locationId": "loc-fridge",
+      "quantity": 1.5,
+      "unit": "l",
+      "expiryDate": "2027-01-02",
+      "notes": "blue cap",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    },
+    {
+      "id": "lot-stew",
+      "foodId": "food-stew",
+      "locationId": "loc-fridge",
+      "quantity": 2,
+      "unit": "pcs",
+      "expiryDate": "2026-12-28",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    },
+    {
+      "id": "lot-eggs",
+      "foodId": "food-eggs",
+      "locationId": "loc-pantry",
+      "stockState": "LOW",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    }
+  ],
+  "movements": [
+    {
+      "id": "mv-1",
+      "lotId": "lot-milk",
+      "kind": "PURCHASE",
+      "quantityDelta": 1.5,
+      "unit": "l",
+      "toLocationId": "loc-fridge",
+      "occurredAt": 1766000000000
+    },
+    {
+      "id": "mv-2",
+      "lotId": "lot-stew",
+      "kind": "ADJUSTMENT",
+      "quantityDelta": 0,
+      "fromState": "PLENTY",
+      "toState": "LOW",
+      "occurredAt": 1766000000000
+    }
+  ],
+  "shoppingLists": [
+    {
+      "id": "list-shopping",
+      "name": "Shopping",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    }
+  ],
+  "shoppingItems": [
+    {
+      "id": "si-1",
+      "listId": "list-shopping",
+      "name": "Bread",
+      "quantity": 1,
+      "unit": "pack",
+      "isChecked": false,
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    },
+    {
+      "id": "si-2",
+      "listId": "list-shopping",
+      "name": "Olive oil",
+      "isChecked": true,
+      "foodId": "food-milk",
+      "createdAt": 1766000000000,
+      "updatedAt": 1766000000000
+    }
+  ]
+}

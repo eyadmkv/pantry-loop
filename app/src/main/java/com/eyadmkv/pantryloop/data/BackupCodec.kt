@@ -9,25 +9,54 @@ import org.json.JSONObject
 import java.time.Instant
 
 /**
- * JSON export and restore, the format README calls core.
+ * JSON export and restore (DEC-038).
  *
- * The file is a complete dump of the local tables with a schema version. Restore
- * validates the structure before it touches anything and reports the counts so
- * the caller can show a preview before replacing data.
+ * The file is a complete dump of the local tables with a schema version, written
+ * as indented JSON so a person can read it and a text editor can repair it. A
+ * backup that only the app can read is not a backup: the point of it is to outlive
+ * the app.
+ *
+ * Schema 2 adds what schema 1 dropped: the leftover's own fields (source, the day
+ * it was cooked, its shelf life), the archive tombstone on categories, places and
+ * shopping lists, the place names snapshotted on movements, and the movement's
+ * idempotency key. A schema 1 file still restores: every field it does not carry
+ * has a defined default, which is what the row meant in that build.
+ *
+ * Nothing here touches the database. [encode] writes a string, [inspect] reads one
+ * without throwing, and the caller decides whether to replace anything.
  */
 object BackupCodec {
 
-    const val SCHEMA_VERSION = 1
+    const val SCHEMA_VERSION = 2
+
+    /** How many of each thing a file holds, or a database holds. */
+    data class Counts(
+        val foods: Int = 0,
+        val lots: Int = 0,
+        val categories: Int = 0,
+        val places: Int = 0,
+        val items: Int = 0,
+        val movements: Int = 0,
+        val lists: Int = 0,
+    )
 
     data class Preview(
         val schemaVersion: Int,
-        val categories: Int,
         val exportedAt: String?,
-        val foods: Int,
-        val lots: Int,
-        val movements: Int,
-        val shoppingItems: Int,
+        val counts: Counts,
     )
+
+    /**
+     * The result of reading a file. Reading a stranger's file is a normal thing to
+     * do and must never take the app down, so [inspect] answers with this instead
+     * of throwing: a picker that accepts any file will be handed a photo eventually.
+     */
+    sealed interface Parsed {
+        data class Ok(val preview: Preview, val snapshot: BackupSnapshot) : Parsed
+
+        /** Not a Pantry Loop backup, or one this build cannot read. [reason] is user-facing. */
+        data class Bad(val reason: String) : Parsed
+    }
 
     class InvalidBackup(message: String) : Exception(message)
 
@@ -44,6 +73,7 @@ object BackupCodec {
                     cat.key?.let { put("key", it) }
                     cat.name?.let { put("name", it) }
                     put("sortOrder", cat.sortOrder)
+                    cat.deletedAt?.let { put("deletedAt", it) }
                 })
             }
         })
@@ -55,6 +85,7 @@ object BackupCodec {
                     loc.key?.let { put("key", it) }
                     loc.name?.let { put("name", it) }
                     put("sortOrder", loc.sortOrder)
+                    loc.deletedAt?.let { put("deletedAt", it) }
                 })
             }
         })
@@ -86,6 +117,9 @@ object BackupCodec {
                     lot.unit?.let { put("unit", it) }
                     lot.stockState?.let { put("stockState", it) }
                     lot.expiryDate?.let { put("expiryDate", it) }
+                    put("source", lot.source)
+                    lot.madeOn?.let { put("madeOn", it) }
+                    lot.shelfLifeDays?.let { put("shelfLifeDays", it) }
                     lot.openedAt?.let { put("openedAt", it) }
                     lot.notes?.let { put("notes", it) }
                     put("createdAt", lot.createdAt)
@@ -105,11 +139,15 @@ object BackupCodec {
                     m.unit?.let { put("unit", it) }
                     m.fromState?.let { put("fromState", it) }
                     m.fromLocationId?.let { put("fromLocationId", it) }
+                    m.fromLocationName?.let { put("fromLocationName", it) }
                     m.toLocationId?.let { put("toLocationId", it) }
+                    m.toLocationName?.let { put("toLocationName", it) }
                     m.toState?.let { put("toState", it) }
                     m.note?.let { put("note", it) }
                     put("occurredAt", m.occurredAt)
                     m.reversesMovementId?.let { put("reversesMovementId", it) }
+                    m.clientMutationId?.let { put("clientMutationId", it) }
+                    m.syncedAt?.let { put("syncedAt", it) }
                 })
             }
         })
@@ -121,6 +159,7 @@ object BackupCodec {
                     put("name", list.name)
                     put("createdAt", list.createdAt)
                     put("updatedAt", list.updatedAt)
+                    list.deletedAt?.let { put("deletedAt", it) }
                 })
             }
         })
@@ -145,24 +184,45 @@ object BackupCodec {
         return root.toString(2)
     }
 
-    fun preview(json: String): Preview {
+    /**
+     * Read a file without throwing and without touching the database. A file that
+     * is not a backup, or one written by a newer build, comes back as [Parsed.Bad]
+     * carrying the sentence to show.
+     */
+    fun inspect(json: String): Parsed = try {
+        val snapshot = decode(json)
         val root = parseRoot(json)
-        return Preview(
-            schemaVersion = root.optInt("schemaVersion", -1),
-            categories = root.optJSONArray("categories")?.length() ?: 0,
-            exportedAt = root.optString("exportedAt", null),
-            foods = root.optJSONArray("foods")?.length() ?: 0,
-            lots = root.optJSONArray("lots")?.length() ?: 0,
-            movements = root.optJSONArray("movements")?.length() ?: 0,
-            shoppingItems = root.optJSONArray("shoppingItems")?.length() ?: 0,
+        Parsed.Ok(
+            preview = Preview(
+                schemaVersion = root.optInt("schemaVersion", -1),
+                exportedAt = root.optString("exportedAt", null),
+                counts = countsOf(snapshot),
+            ),
+            snapshot = snapshot,
         )
+    } catch (e: InvalidBackup) {
+        Parsed.Bad(e.message ?: "That file is not a Pantry Loop backup.")
+    } catch (e: Exception) {
+        Parsed.Bad("That file is not a Pantry Loop backup.")
     }
+
+    fun countsOf(snapshot: BackupSnapshot): Counts = Counts(
+        foods = snapshot.foods.size,
+        lots = snapshot.lots.size,
+        categories = snapshot.categories.size,
+        places = snapshot.locations.size,
+        items = snapshot.items.size,
+        movements = snapshot.movements.size,
+        lists = snapshot.lists.size,
+    )
 
     fun decode(json: String): BackupSnapshot {
         val root = parseRoot(json)
         val version = root.optInt("schemaVersion", -1)
         if (version > SCHEMA_VERSION) {
-            throw InvalidBackup("Backup was written by a newer version of Pantry Loop (schema $version).")
+            throw InvalidBackup(
+                "This backup was written by a newer version of Pantry Loop (schema $version).",
+            )
         }
 
         val categories = root.optJSONArray("categories").objects().map { o ->
@@ -171,6 +231,7 @@ object BackupCodec {
                 key = o.optString("key", null),
                 name = o.optString("name", null),
                 sortOrder = o.optInt("sortOrder", 0),
+                deletedAt = o.optLongOrNull("deletedAt"),
             )
         }
 
@@ -180,6 +241,7 @@ object BackupCodec {
                 key = o.optString("key", null),
                 name = o.optString("name", null),
                 sortOrder = o.optInt("sortOrder", 0),
+                deletedAt = o.optLongOrNull("deletedAt"),
             )
         }
 
@@ -198,7 +260,7 @@ object BackupCodec {
                 categoryId = o.optString("categoryId", null),
                 createdAt = o.optLong("createdAt", 0L),
                 updatedAt = o.optLong("updatedAt", 0L),
-                deletedAt = if (o.has("deletedAt")) o.getLong("deletedAt") else null,
+                deletedAt = o.optLongOrNull("deletedAt"),
             )
         }
 
@@ -211,11 +273,17 @@ object BackupCodec {
                 unit = o.optString("unit", null)?.takeIf { MeasureUnit.fromCode(it) != null },
                 stockState = o.optString("stockState", null)?.takeIf { s -> StockState.entries.any { it.name == s } },
                 expiryDate = o.optString("expiryDate", null)?.takeIf { runCatching { java.time.LocalDate.parse(it) }.isSuccess },
-                openedAt = if (o.has("openedAt")) o.getLong("openedAt") else null,
+                // A schema 1 file has no source: every lot in that build was a purchase.
+                source = o.optString("source", "PURCHASE")
+                    .takeIf { s -> com.eyadmkv.pantryloop.domain.LotSource.entries.any { it.name == s } }
+                    ?: "PURCHASE",
+                madeOn = o.optString("madeOn", null)?.takeIf { runCatching { java.time.LocalDate.parse(it) }.isSuccess },
+                shelfLifeDays = o.optLongOrNull("shelfLifeDays")?.toInt(),
+                openedAt = o.optLongOrNull("openedAt"),
                 notes = o.optString("notes", null),
                 createdAt = o.optLong("createdAt", 0L),
                 updatedAt = o.optLong("updatedAt", 0L),
-                deletedAt = if (o.has("deletedAt")) o.getLong("deletedAt") else null,
+                deletedAt = o.optLongOrNull("deletedAt"),
             )
         }
 
@@ -229,7 +297,9 @@ object BackupCodec {
                 unit = o.optString("unit", null),
                 fromState = o.optString("fromState", null),
                 fromLocationId = o.optString("fromLocationId", null),
+                fromLocationName = o.optString("fromLocationName", null),
                 toLocationId = o.optString("toLocationId", null),
+                toLocationName = o.optString("toLocationName", null),
                 toState = o.optString("toState", null),
                 note = o.optString("note", null),
                 // A backup written without a timestamp must not restore a movement
@@ -237,6 +307,8 @@ object BackupCodec {
                 occurredAt = o.optLong("occurredAt", 0L).takeIf { it > 0L }
                     ?: System.currentTimeMillis(),
                 reversesMovementId = o.optString("reversesMovementId", null),
+                clientMutationId = o.optString("clientMutationId", null),
+                syncedAt = o.optLongOrNull("syncedAt"),
             )
         }
 
@@ -246,6 +318,7 @@ object BackupCodec {
                 name = o.require("name"),
                 createdAt = o.optLong("createdAt", 0L),
                 updatedAt = o.optLong("updatedAt", 0L),
+                deletedAt = o.optLongOrNull("deletedAt"),
             )
         }
 
@@ -260,7 +333,7 @@ object BackupCodec {
                 foodId = o.optString("foodId", null),
                 createdAt = o.optLong("createdAt", 0L),
                 updatedAt = o.optLong("updatedAt", 0L),
-                deletedAt = if (o.has("deletedAt")) o.getLong("deletedAt") else null,
+                deletedAt = o.optLongOrNull("deletedAt"),
             )
         }
 
@@ -272,6 +345,10 @@ object BackupCodec {
             .getOrElse { throw InvalidBackup("That file is not valid JSON.") }
         if (!root.has("schemaVersion") || !root.has("foods")) {
             throw InvalidBackup("That file is not a Pantry Loop backup.")
+        }
+        val app = root.optString("app", "")
+        if (app.isNotEmpty() && app != "Pantry Loop") {
+            throw InvalidBackup("That file was written by $app, not Pantry Loop.")
         }
         return root
     }
@@ -286,4 +363,8 @@ object BackupCodec {
         if (value.isBlank()) throw InvalidBackup("Backup is missing required field: $key")
         return value
     }
+
+    /** A JSON null, a missing key and 0 all mean "no value" for an optional epoch millis. */
+    private fun JSONObject.optLongOrNull(key: String): Long? =
+        if (has(key) && !isNull(key)) getLong(key).takeIf { it > 0L } else null
 }

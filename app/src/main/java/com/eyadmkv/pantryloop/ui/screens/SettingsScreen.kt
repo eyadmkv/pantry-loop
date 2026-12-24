@@ -24,6 +24,7 @@ import com.eyadmkv.pantryloop.data.StorageLocationEntity
 import com.eyadmkv.pantryloop.data.AppTheme
 import com.eyadmkv.pantryloop.data.UserPrefs
 import com.eyadmkv.pantryloop.ui.components.CapsuleSegmented
+import com.eyadmkv.pantryloop.ui.components.UndoBar
 import com.eyadmkv.pantryloop.ui.components.CardInset
 import com.eyadmkv.pantryloop.ui.components.IosAlert
 import com.eyadmkv.pantryloop.ui.components.IosSectionHeader
@@ -72,12 +73,18 @@ fun SettingsScreen(
     placeActions: ManageActions,
     categoryActions: ManageActions,
     exportJson: (onReady: (String) -> Unit, onError: (String) -> Unit) -> Unit,
-    restoreJson: (String, (Int, Int) -> Unit, (String) -> Unit) -> Unit,
+    restoreJson: (String, (com.eyadmkv.pantryloop.data.BackupCodec.Counts) -> Unit, (String) -> Unit) -> Unit,
+    undoRestore: (() -> Unit, (String) -> Unit) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var pendingRestore by remember { mutableStateOf<String?>(null) }
+    // The file the person picked, already parsed, waiting for a yes. Parsing happens
+    // in the picker callback rather than in composition: the picker accepts any file,
+    // so a photo or a stray JSON will arrive here eventually, and a parse that throws
+    // inside composition takes the app down.
+    var pendingRestore by remember { mutableStateOf<PendingRestore?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    var restored by remember { mutableStateOf<com.eyadmkv.pantryloop.data.BackupCodec.Counts?>(null) }
     var openPlace by remember { mutableStateOf<ManageRow?>(null) }
     var openCategory by remember { mutableStateOf<ManageRow?>(null) }
     var creatingPlace by remember { mutableStateOf(false) }
@@ -111,14 +118,61 @@ fun SettingsScreen(
         }
     }
 
+    /**
+     * Send the same file out through the share sheet, the way the shopping list
+     * leaves as text: no account, no server, and it reaches a person who will never
+     * install the app. The file is written into the app's cache first and handed
+     * over as a content URI, so nothing else can read it without the grant.
+     */
+    val shareBackup = {
+        exportJson({ json ->
+            runCatching {
+                val dir = java.io.File(context.cacheDir, "backups").apply { mkdirs() }
+                val file = java.io.File(dir, "pantry-loop-backup.json")
+                file.writeText(json)
+                val uri = androidx.core.content.FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    file,
+                )
+                context.startActivity(
+                    Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "application/json"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.settings_share_subject))
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        },
+                        context.getString(R.string.settings_share_chooser),
+                    ),
+                )
+            }.onFailure { status = it.message }
+        }, { status = it })
+    }
+
     val restoreLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            runCatching {
+            val parsed = runCatching {
                 context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.onSuccess { pendingRestore = it }
-                .onFailure { status = it.message }
+                    ?: throw IllegalStateException()
+            }.fold(
+                onSuccess = { text -> com.eyadmkv.pantryloop.data.BackupCodec.inspect(text) to text },
+                onFailure = {
+                    com.eyadmkv.pantryloop.data.BackupCodec.Parsed.Bad(
+                        context.getString(R.string.settings_backup_unreadable),
+                    ) to ""
+                },
+            )
+            when (val result = parsed.first) {
+                is com.eyadmkv.pantryloop.data.BackupCodec.Parsed.Ok ->
+                    pendingRestore = PendingRestore(parsed.second, result.preview)
+                is com.eyadmkv.pantryloop.data.BackupCodec.Parsed.Bad -> {
+                    pendingRestore = null
+                    status = result.reason
+                }
+            }
         }
     }
 
@@ -396,14 +450,43 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .iosPressable { exportLauncher.launch("pantry-loop-backup.json") }
                         .heightIn(min = 44.dp)
-                        .padding(horizontal = SeparatorInset),
+                        .padding(horizontal = SeparatorInset, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.settings_export),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_export),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_export_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                IosSeparator()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .iosPressable { shareBackup() }
+                        .heightIn(min = 44.dp)
+                        .padding(horizontal = SeparatorInset, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_share),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_share_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 IosSeparator()
                 Row(
@@ -411,14 +494,21 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .iosPressable { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
                         .heightIn(min = 44.dp)
-                        .padding(horizontal = SeparatorInset),
+                        .padding(horizontal = SeparatorInset, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(R.string.settings_restore),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_restore),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_restore_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
@@ -467,6 +557,25 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(132.dp))
         }
+
+        // The undo for a restore sits where every other undo in the app sits. It
+        // carries what was put in, so it also answers "did that work".
+        val restoredCounts = restored
+        UndoBar(
+            text = restoredCounts?.let { counts ->
+                stringResource(
+                    R.string.settings_restore_done,
+                    countsLine(
+                        items = counts.lots,
+                        categories = counts.categories,
+                        places = counts.places,
+                    ),
+                )
+            },
+            actionLabel = stringResource(R.string.undo),
+            onAction = { undoRestore({ restored = null }, { status = it }) },
+            onDismiss = { restored = null },
+        )
     }
 
     val placeRow = openPlace
@@ -551,18 +660,24 @@ fun SettingsScreen(
 
     val pending = pendingRestore
     if (pending != null) {
-        val preview = remember(pending) { com.eyadmkv.pantryloop.data.BackupCodec.preview(pending) }
+        val here = countsLine(
+            items = entries.size,
+            categories = categories.count { it.deletedAt == null },
+            places = locations.count { it.deletedAt == null },
+        )
+        val there = countsLine(
+            items = pending.preview.counts.lots,
+            categories = pending.preview.counts.categories,
+            places = pending.preview.counts.places,
+        )
         IosAlert(
             title = stringResource(R.string.settings_restore_confirm),
-            message = stringResource(
-                R.string.settings_restore_confirm_body,
-                preview.foods,
-                preview.lots,
-            ),
+            message = stringResource(R.string.settings_restore_confirm_body, here, there),
             confirmLabel = stringResource(R.string.settings_restore),
             onConfirm = {
-                restoreJson(pending, { foods, lots ->
-                    status = context.getString(R.string.settings_restore_done, foods, lots)
+                restoreJson(pending.json, { counts ->
+                    status = null
+                    restored = counts
                     pendingRestore = null
                 }, {
                     status = it
@@ -571,6 +686,9 @@ fun SettingsScreen(
             },
             dismissLabel = stringResource(R.string.action_cancel),
             onDismiss = { pendingRestore = null },
+            // Replacing everything is destructive, and red on a verb means the thing
+            // it acts on goes away (DEC-037).
+            destructive = true,
         )
     }
 
@@ -583,3 +701,23 @@ fun SettingsScreen(
  */
 internal fun reminderPermissionNeeded(sdk: Int, granted: Boolean, enabling: Boolean): Boolean =
     enabling && !granted && sdk >= 33
+
+/** The file a person picked, already read and parsed, waiting for a yes. */
+private data class PendingRestore(
+    val json: String,
+    val preview: com.eyadmkv.pantryloop.data.BackupCodec.Preview,
+)
+
+/**
+ * "12 items, 4 categories, 3 places" in the reader's language. Plurals are looked
+ * up per number rather than per sentence, so 1 item and 1 place each read correctly.
+ */
+@Composable
+private fun countsLine(items: Int, categories: Int, places: Int): String {
+    val separator = stringResource(R.string.counts_separator)
+    return listOf(
+        pluralStringResource(R.plurals.backup_items, items, items),
+        pluralStringResource(R.plurals.backup_categories, categories, categories),
+        pluralStringResource(R.plurals.backup_places, places, places),
+    ).joinToString(separator)
+}

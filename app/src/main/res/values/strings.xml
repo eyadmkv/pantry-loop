@@ -163,12 +163,20 @@
     <string name="workspace_household">Household</string>
     <string name="workspace_active">This device</string>
     <string name="settings_data">Data</string>
-    <string name="settings_export">Export JSON</string>
-    <string name="settings_restore">Restore JSON</string>
+    <string name="settings_export">Save a backup</string>
+    <string name="settings_export_desc">Write everything to a JSON file you choose.</string>
+    <string name="settings_share">Send a backup</string>
+    <string name="settings_share_desc">Hand the same file to another app, such as a message or storage.</string>
+    <string name="settings_restore">Restore from a backup</string>
+    <string name="settings_restore_desc">Replace everything here with the contents of a file.</string>
     <string name="settings_export_done">Backup written.</string>
-    <string name="settings_restore_confirm">Replace local data?</string>
-    <string name="settings_restore_confirm_body">The file holds %1$d foods and %2$d lots. Restoring replaces everything on this device.</string>
-    <string name="settings_restore_done">Restored %1$d foods and %2$d lots.</string>
+    <string name="settings_share_chooser">Send backup</string>
+    <string name="settings_share_subject">Pantry Loop backup</string>
+    <string name="settings_backup_unreadable">That file could not be read.</string>
+    <string name="settings_restore_confirm">Replace everything on this device?</string>
+    <string name="settings_restore_confirm_body">On this device: %1$s.\nIn the file: %2$s.\n\nRestoring replaces everything here. You can undo it straight afterwards, but not once the app closes.</string>
+    <string name="settings_restore_done">Restored %1$s</string>
+    <string name="counts_separator">, </string>
     <string name="settings_about">About</string>
     <string name="settings_version">Pantry Loop %1$s</string>
     <string name="settings_about_body">Local-first pantry inventory. This build keeps everything on this device: no account, no server, no sync.</string>
@@ -401,5 +409,18 @@
     <plurals name="shopping_quick_add_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
+    </plurals>
+
+    <plurals name="backup_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="backup_categories">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
+    <plurals name="backup_places">
+        <item quantity="one">%1$d place</item>
+        <item quantity="other">%1$d places</item>
     </plurals>
 </resources>

@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
@@ -58,6 +59,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import com.eyadmkv.pantryloop.ui.components.IosActionSheetCard
 import com.eyadmkv.pantryloop.ui.components.IosSeparator
 import com.eyadmkv.pantryloop.ui.components.IosSheetSurface
@@ -1503,6 +1505,7 @@ class ScreenshotTest {
         name: String,
         prefs: UserPrefs = UserPrefs(),
         latestVersion: String? = null,
+        scrollTo: String? = null,
     ) {
         compose.setContent {
             Shell(Route.Settings, theme) { padding ->
@@ -1545,7 +1548,70 @@ class ScreenshotTest {
                 }
             }
         }
+        if (scrollTo != null) {
+            compose.onNodeWithText(scrollTo).performScrollTo()
+        }
         capture(name)
+    }
+
+    /**
+     * The Data section: save, send, restore. Scrolled to rather than faked, so the
+     * render is the screen and not a drawing of it.
+     */
+    @Test
+    fun settingsDataSection() = shellSettings(
+        AppTheme.LIGHT,
+        "settings-data-light.png",
+        scrollTo = "About",
+    )
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h2400dp-xxhdpi")
+    fun settingsDataSectionArabic() = shellSettings(
+        AppTheme.LIGHT,
+        "settings-data-ar.png",
+        prefs = UserPrefs(language = AppLanguage.ARABIC),
+        scrollTo = "حول",
+    )
+
+    /**
+     * The restore confirmation, with both sets of counts. Rendered as the card rather
+     * than the dialog window: the harness captures the decor view, and a Dialog draws
+     * in its own window (see DEV-003).
+     */
+    @Test
+    fun settingsRestoreConfirm() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val here = listOf(
+                        pluralStringResource(R.plurals.backup_items, 12, 12),
+                        pluralStringResource(R.plurals.backup_categories, 4, 4),
+                        pluralStringResource(R.plurals.backup_places, 3, 3),
+                    ).joinToString(stringResource(R.string.counts_separator))
+                    val there = listOf(
+                        pluralStringResource(R.plurals.backup_items, 8, 8),
+                        pluralStringResource(R.plurals.backup_categories, 4, 4),
+                        pluralStringResource(R.plurals.backup_places, 3, 3),
+                    ).joinToString(stringResource(R.string.counts_separator))
+                    IosAlertCard(
+                        title = stringResource(R.string.settings_restore_confirm),
+                        message = stringResource(R.string.settings_restore_confirm_body, here, there),
+                        confirmLabel = stringResource(R.string.settings_restore),
+                        onConfirm = {},
+                        dismissLabel = stringResource(R.string.action_cancel),
+                        onDismiss = {},
+                        destructive = true,
+                    )
+                }
+            }
+        }
+        capture("settings-restore-confirm.png")
     }
 
     /** The whole Settings page on a tall window, so the places and categories sections are visible. */

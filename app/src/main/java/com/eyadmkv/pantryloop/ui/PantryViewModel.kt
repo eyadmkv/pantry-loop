@@ -8,6 +8,7 @@ import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.data.AppLanguage
 import com.eyadmkv.pantryloop.data.AppTheme
 import com.eyadmkv.pantryloop.data.BackupCodec
+import com.eyadmkv.pantryloop.data.BackupSnapshot
 import com.eyadmkv.pantryloop.data.CategoryEntity
 import com.eyadmkv.pantryloop.data.InventoryRepository
 import com.eyadmkv.pantryloop.data.OffResult
@@ -30,6 +31,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -488,14 +490,55 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun restoreJson(json: String, onDone: (Int, Int) -> Unit, onError: (String) -> Unit) {
+    /**
+     * What the last restore replaced, kept in memory so it can be put back. Null
+     * when there is nothing to undo, which is also what tells the screen whether
+     * to offer it.
+     */
+    private var replacedByRestore: BackupSnapshot? = null
+
+    /**
+     * Replace everything with the contents of a backup file. The state the restore
+     * displaced is kept until the next restore or until the process ends, so the
+     * undo bar has something real to put back rather than a promise.
+     */
+    fun restoreJson(json: String, onDone: (BackupCodec.Counts) -> Unit, onError: (String) -> Unit) {
         viewModelScope.launch {
             runCatching {
                 val snapshot = BackupCodec.decode(json)
+                val displaced = repo.snapshot()
                 repo.replaceAll(snapshot)
-                snapshot
-            }.onSuccess { onDone(it.foods.size, it.lots.size) }
+                replacedByRestore = displaced
+                rescheduleReminders()
+                BackupCodec.countsOf(snapshot)
+            }.onSuccess(onDone)
                 .onFailure { onError(it.message ?: "restore failed") }
+        }
+    }
+
+    fun undoRestore(onDone: () -> Unit, onError: (String) -> Unit) {
+        val displaced = replacedByRestore ?: return
+        viewModelScope.launch {
+            runCatching {
+                repo.replaceAll(displaced)
+                replacedByRestore = null
+                rescheduleReminders()
+            }.onSuccess { onDone() }
+                .onFailure { onError(it.message ?: "undo failed") }
+        }
+    }
+
+    /**
+     * A restore replaces the lots, so every reminder scheduled against the old ones
+     * points at a lot that no longer exists. Cancel them and schedule from what is
+     * in the database now.
+     */
+    private suspend fun rescheduleReminders() {
+        val context = getApplication<Application>()
+        val current = prefs.value
+        ExpiryReminders.cancelAll(context)
+        if (current.remindersEnabled) {
+            ExpiryReminders.scheduleAll(context, repo.observeInventory().first(), current.windowDays)
         }
     }
 
