@@ -3184,4 +3184,29 @@ class ScreenshotTest {
         compose.waitForIdle()
         capture("leftover-form-switched-off.png")
     }
+
+    /** The share row in Arabic: the row mirrors, the words are written, not translated. */
+    @Test
+    @Config(qualifiers = "ar-rEG-w411dp-h2400dp-xxhdpi")
+    fun shoppingShareArabic() {
+        compose.setContent {
+            Shell(Route.Shopping, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ShoppingScreen(
+                        items = shopping,
+                        needs = emptyList(),
+                        onAdd = {},
+                        onToggle = {},
+                        onRemove = {},
+                        onAddNeed = {},
+                        onAddAllNeeds = {},
+                        onConvert = {},
+                        onClearChecked = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shopping-share-ar.png")
+    }
 }
