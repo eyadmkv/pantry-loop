@@ -58,6 +58,10 @@ data class InventoryEntry(
     val categoryKey: String? = null,
     val categoryName: String? = null,
     val source: LotSource = LotSource.PURCHASE,
+    /** The day a leftover was cooked (DEC-032). Null on anything bought. */
+    val madeOn: LocalDate? = null,
+    /** The shelf life the person chose for this leftover (DEC-033). */
+    val shelfLifeDays: Int? = null,
     val notes: String?,
     val openedAt: Long?,
     /** When the lot was created, for the "recently added" sort. */

@@ -18,7 +18,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ShoppingListItemEntity::class,
         WorkspaceEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -105,6 +105,18 @@ abstract class AppDatabase : RoomDatabase() {
          * Archiving for places and categories, and the place names snapshotted on
          * movements so history survives a place being archived or renamed.
          */
+        /**
+         * Adds the leftover's own dates (DEC-032, DEC-033): the day it was cooked and
+         * the shelf life it keeps for. Both are nullable, so every existing lot keeps
+         * its rows and reads as a purchase with no made-on day, which is what it was.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `lots` ADD COLUMN `madeOn` TEXT")
+                db.execSQL("ALTER TABLE `lots` ADD COLUMN `shelfLifeDays` INTEGER")
+            }
+        }
+
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `categories` ADD COLUMN `deletedAt` INTEGER")
@@ -116,7 +128,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         fun build(context: Context, name: String = NAME): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         // A fresh install starts in its own local workspace, with no

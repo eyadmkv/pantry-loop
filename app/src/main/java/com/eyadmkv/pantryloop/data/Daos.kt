@@ -138,6 +138,8 @@ interface LotDao {
                l.expiryDate AS expiryDate,
                l.notes AS notes,
                l.source AS source,
+               l.madeOn AS madeOn,
+               l.shelfLifeDays AS shelfLifeDays,
                l.openedAt AS openedAt,
                l.createdAt AS createdAt,
                l.locationId AS locationId,

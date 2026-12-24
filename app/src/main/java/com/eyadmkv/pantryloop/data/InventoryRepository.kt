@@ -111,6 +111,8 @@ class InventoryRepository(
         lowThreshold: Double? = null,
         categoryId: String? = null,
         source: com.eyadmkv.pantryloop.domain.LotSource = com.eyadmkv.pantryloop.domain.LotSource.PURCHASE,
+        madeOn: LocalDate? = null,
+        shelfLifeDays: Int? = null,
         openFoodFactsBarcode: String? = null,
     ): String = db.withTransaction {
         val now = clock()
@@ -141,6 +143,8 @@ class InventoryRepository(
                 stockState = if (trackingMode == TrackingMode.STOCK_STATE) (stockState ?: StockState.PLENTY).name else null,
                 expiryDate = expiryDate?.toString(),
                 source = source.name,
+                madeOn = madeOn?.toString(),
+                shelfLifeDays = shelfLifeDays,
                 notes = notes,
                 createdAt = now,
                 updatedAt = now,
@@ -170,6 +174,8 @@ class InventoryRepository(
         locationId: String?,
         notes: String?,
         categoryId: String?,
+        madeOn: LocalDate? = null,
+        shelfLifeDays: Int? = null,
     ) = db.withTransaction {
         val lot = lots.byId(lotId) ?: return@withTransaction
         val food = foods.byId(lot.foodId) ?: return@withTransaction
@@ -204,6 +210,8 @@ class InventoryRepository(
                     quantity = new,
                     unit = unit?.code,
                     expiryDate = expiryDate?.toString(),
+                    madeOn = madeOn?.toString(),
+                    shelfLifeDays = shelfLifeDays,
                     locationId = locationId,
                     notes = notes,
                     updatedAt = now,
@@ -229,6 +237,8 @@ class InventoryRepository(
                 lot.copy(
                     stockState = newState.name,
                     expiryDate = expiryDate?.toString(),
+                    madeOn = madeOn?.toString(),
+                    shelfLifeDays = shelfLifeDays,
                     locationId = locationId,
                     notes = notes,
                     updatedAt = now,
@@ -905,6 +915,8 @@ private fun LotWithFood.toEntry(): InventoryEntry = InventoryEntry(
         runCatching { com.eyadmkv.pantryloop.domain.LotSource.valueOf(it) }
             .getOrDefault(com.eyadmkv.pantryloop.domain.LotSource.PURCHASE)
     } ?: com.eyadmkv.pantryloop.domain.LotSource.PURCHASE,
+    madeOn = madeOn?.let { LocalDate.parse(it) },
+    shelfLifeDays = shelfLifeDays,
     categoryKey = categoryKey,
     categoryName = categoryName,
     notes = notes,

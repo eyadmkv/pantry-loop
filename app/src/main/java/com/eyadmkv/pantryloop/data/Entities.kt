@@ -100,6 +100,10 @@ data class InventoryLotEntity(
     val expiryDate: String? = null,
     /** Where the lot came from: PURCHASE or LEFTOVER (DEC-022). */
     val source: String = "PURCHASE",
+    /** The day a leftover was cooked, ISO yyyy-MM-dd. NULL on a purchased lot (DEC-032). */
+    val madeOn: String? = null,
+    /** Days a leftover keeps after the day it was cooked. NULL means the default applies (DEC-033). */
+    val shelfLifeDays: Int? = null,
     val openedAt: Long? = null,
     val notes: String? = null,
     val createdAt: Long,
@@ -228,6 +232,8 @@ data class LotWithFood(
     val locationKey: String?,
     val locationName: String?,
     val source: String?,
+    val madeOn: String?,
+    val shelfLifeDays: Int?,
     val createdAt: Long,
     val categoryId: String?,
     val categoryKey: String?,
