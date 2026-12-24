@@ -319,6 +319,50 @@ fun AddEditScreen(
                 }
             }
 
+            IosSectionHeader(text = stringResource(R.string.field_leftover))
+            SectionCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.field_leftover),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.field_leftover_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IosSwitch(
+                        checked = isLeftover,
+                        onCheckedChange = { on ->
+                            isLeftover = on
+                            if (on) {
+                                // The app takes the date over: whatever was typed is set
+                                // aside and the rule decides while the switch is on.
+                                expiry = null
+                                derivedDateCleared = false
+                            } else {
+                                // Turning it off hands the date back. Only a date this
+                                // app worked out is removed; a typed one stays (DEC-034).
+                                val derived = derivedExpiry
+                                if (derived != null && expiry == derived) {
+                                    expiry = null
+                                    derivedDateCleared = true
+                                }
+                            }
+                        },
+                    )
+                }
+            }
+
             if (isLeftover) {
                 // A leftover does not ask for a date: it asks when it was made and how
                 // long it keeps, and shows the date those two produce.
@@ -405,50 +449,6 @@ fun AddEditScreen(
                         ?: stringResource(R.string.category_none),
                     onClick = { categoryMenuOpen = true },
                 )
-            }
-
-            IosSectionHeader(text = stringResource(R.string.field_leftover))
-            SectionCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.field_leftover),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.field_leftover_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IosSwitch(
-                        checked = isLeftover,
-                        onCheckedChange = { on ->
-                            isLeftover = on
-                            if (on) {
-                                // The app takes the date over: whatever was typed is set
-                                // aside and the rule decides while the switch is on.
-                                expiry = null
-                                derivedDateCleared = false
-                            } else {
-                                // Turning it off hands the date back. Only a date this
-                                // app worked out is removed; a typed one stays (DEC-034).
-                                val derived = derivedExpiry
-                                if (derived != null && expiry == derived) {
-                                    expiry = null
-                                    derivedDateCleared = true
-                                }
-                            }
-                        },
-                    )
-                }
             }
 
             IosSectionHeader(text = stringResource(R.string.field_notes))

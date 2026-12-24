@@ -3149,4 +3149,39 @@ class ScreenshotTest {
         capture("leftover-details.png")
     }
 
+
+    /**
+     * Switching a leftover off hands the date back: the date the app worked out is
+     * removed and the form says so, rather than letting it vanish (DEC-034). The
+     * switch is asserted present first, because a control that is not on the screen
+     * cannot promise anything.
+     */
+    @Test
+    fun leftoverFormSwitchOffSaysWhatItCleared() {
+        val now = LocalDate.now()
+        compose.setContent {
+            Shell(Route.Add, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    AddEditScreen(
+                        editing = entry(
+                            "soup", "Soup", TrackingMode.QUANTITY, 2.0, MeasureUnit.PIECE,
+                            now.plusDays(3), "loc-fridge", null, null,
+                            source = com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER,
+                        ).copy(madeOn = now, shelfLifeDays = 3),
+                        initialName = "Soup",
+                        barcode = null,
+                        locations = locations,
+                        categories = categories,
+                        onBack = {},
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("This is a leftover").assertExists()
+        compose.onAllNodes(androidx.compose.ui.test.isToggleable()).onFirst().performClick()
+        compose.waitForIdle()
+        capture("leftover-form-switched-off.png")
+    }
 }
