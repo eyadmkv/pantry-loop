@@ -12,6 +12,9 @@ the phone, and the app works with the network off.
 - **Inventory**, grouped by where things are kept (pantry, fridge, freezer), sorted
   by urgency: expired, expiring soon, out, low, then the rest. Each row carries a
   glyph as well as a colour, so the state survives colour blindness and large text.
+- **Leftovers** that know the day they were cooked and how long they keep, so their
+  use-by date is worked out rather than guessed. Turning the switch off hands the date
+  back and says what it removed.
 - **Item details**, with quantity, place, expiry date and notes, and a shared-element
   transition from the row.
 - **Shopping**, a list you keep by hand plus suggestions generated from stock that

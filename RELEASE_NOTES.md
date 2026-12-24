@@ -1,3 +1,41 @@
+# Pantry Loop 0.4.0
+
+Leftovers stop being a label and start being a rule.
+
+## What is new
+
+A leftover knows the day it was cooked and how long it keeps. Turn on "This is a
+leftover" on the add or edit screen and the expiry row becomes three: the day it was
+made, a stepper for the number of days it keeps (one to fourteen, three by default),
+and the use-by date those two produce, said in words as well as printed. Turn the
+switch off again and the app hands the date back: it removes a date it worked out
+itself and keeps one you typed, and it says which of the two it just did.
+
+A leftover that is already past says so plainly: "Already past", in the warning
+colour, with the date still shown. Nothing to work out and nothing blank.
+
+Everything downstream treats a leftover like any other lot, because underneath it is
+one: it sorts by the same urgency, appears in the shopping suggestions, shows in the
+widget, and its reminders use the same channel. The item screen names both dates,
+made on and use by, instead of calling a leftover's date simply Expiry.
+
+Arabic follows the same structure, written rather than translated. Every number in
+the app, in both languages, is now printed in Western digits, which also fixes counts
+on the shopping, home and settings screens that had been showing Arabic-Indic digits.
+
+## Upgrading
+
+The database gains two nullable columns and migrates in place. Existing lots keep
+their ids, quantities, stock states and dates, and read as purchases: nothing turns
+into a leftover because a column arrived. This was tested against a populated 0.3.0
+database, not an empty one.
+
+## What this version still does not do
+
+Unchanged from 0.3.0: no sync, no server, no account, export and restore by hand, no
+Wear app and no separate tablet app, and nothing here has been checked on a physical
+phone.
+
 # Pantry Loop 0.3.0
 
 First public release. Android 8.0 and up. Free, with no account, no ads and no
