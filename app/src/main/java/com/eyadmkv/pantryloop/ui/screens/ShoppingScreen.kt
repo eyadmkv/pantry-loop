@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.PlaylistAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,12 +77,16 @@ fun ShoppingScreen(
     onEditItem: (ShoppingItem, String, Double?, MeasureUnit?) -> Unit = { _, _, _, _ -> },
     /** The list as plain text, for sending to someone who does not have the app. */
     onShare: (String) -> Unit = {},
+    /** Several items typed at once, from the quick-add sheet. */
+    onAddMany: (List<com.eyadmkv.pantryloop.domain.QuickAddLine>) -> Unit = {},
     loaded: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     var purchasedOpen by rememberSaveable { mutableStateOf(true) }
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
+    var quickAddOpen by remember { mutableStateOf(false) }
+    var quickAddText by remember { mutableStateOf("") }
     val colors = LocalPantryColors.current
 
     val shareTitle = stringResource(R.string.shopping_title)
@@ -95,6 +100,22 @@ fun ShoppingScreen(
     val needsTitle = stringResource(R.string.shopping_share_needs)
     val unchecked = items.filter { !it.isChecked }
     val checked = items.filter { it.isChecked }
+
+    if (quickAddOpen) {
+        QuickAddSheet(
+            text = quickAddText,
+            onText = { quickAddText = it },
+            onAdd = {
+                val lines = com.eyadmkv.pantryloop.domain.parseQuickAdd(quickAddText)
+                if (lines.isNotEmpty()) {
+                    onAddMany(lines)
+                    quickAddText = ""
+                    quickAddOpen = false
+                }
+            },
+            onDismiss = { quickAddOpen = false },
+        )
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         IosLargeTitle(
@@ -183,6 +204,28 @@ fun ShoppingScreen(
                     color = colors.tint,
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .iosPressableRow(colors.fill) { quickAddOpen = true }
+                .padding(horizontal = SeparatorInset, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PlaylistAdd,
+                contentDescription = null,
+                tint = colors.tint,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.shopping_quick_add),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.tint,
+            )
         }
         // The field is a control, the list is its own thing: a full 16dp between them.
         Spacer(Modifier.height(16.dp))
@@ -596,5 +639,87 @@ internal fun EditShoppingItemSheetContent(
             onCancel = { unitMenuOpen = false },
             selectedIndex = unit?.let { MeasureUnit.entries.indexOf(it) },
         )
+    }
+}
+
+/**
+ * Several items at once: one per line, a quantity and a unit if there is one.
+ *
+ * A sheet rather than a screen because the work is pasting or typing a list, and
+ * leaving the list you are building to do it would be worse than the form it saves.
+ */
+@Composable
+private fun QuickAddSheet(
+    text: String,
+    onText: (String) -> Unit,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        QuickAddSheetContent(text = text, onText = onText, onAdd = onAdd, onDismiss = onDismiss)
+    }
+}
+
+/** The sheet's body, without the window, so it can be rendered and tested on its own. */
+@Composable
+internal fun QuickAddSheetContent(
+    text: String,
+    onText: (String) -> Unit,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val parsed = com.eyadmkv.pantryloop.domain.parseQuickAdd(text)
+    run {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Text(
+                    text = stringResource(R.string.shopping_quick_add_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.shopping_quick_add_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                BasicTextField(
+                    value = text,
+                    onValueChange = onText,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(LocalPantryColors.current.tint),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp)
+                        .testTag("quick-add-field"),
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.shopping_quick_add_count,
+                        parsed.size,
+                        parsed.size,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    TextButton(onClick = onAdd, enabled = parsed.isNotEmpty()) {
+                        Text(stringResource(R.string.shopping_quick_add_action))
+                    }
+                }
+            }
+        }
     }
 }

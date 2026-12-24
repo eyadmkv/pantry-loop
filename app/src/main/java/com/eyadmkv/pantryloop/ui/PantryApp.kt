@@ -241,6 +241,9 @@ fun PantryApp(
                     onClearChecked = { vm.clearChecked() },
                     // Plain text out through the system share sheet: no account, no
                     // link, nothing of ours in the middle.
+                    onAddMany = { lines ->
+                        lines.forEach { line -> vm.addShoppingItem(line.name, line.quantity, line.unit) }
+                    },
                     onShare = { text ->
                         runCatching {
                             context.startActivity(

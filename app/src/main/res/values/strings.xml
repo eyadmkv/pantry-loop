@@ -394,4 +394,12 @@
     <string name="shopping_share">Share list</string>
     <string name="shopping_share_needs">Needs</string>
     <string name="shopping_share_chooser">Send list</string>
+    <string name="shopping_quick_add">Add several</string>
+    <string name="shopping_quick_add_title">Add several items</string>
+    <string name="shopping_quick_add_hint">One per line. A quantity and a unit if you have them: Milk 2 L.</string>
+    <string name="shopping_quick_add_action">Add</string>
+    <plurals name="shopping_quick_add_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
 </resources>

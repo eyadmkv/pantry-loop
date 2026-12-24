@@ -85,13 +85,13 @@
     <string name="shopping_empty_body">أضف صنفًا بالاسم. الكمية اختيارية.</string>
     <string name="shopping_purchased">تم شراؤه (%1$s)</string>
     <string name="shopping_convert">أضف إلى المخزون</string>
-    <string name="shopping_clear_checked">مسح المشترى</string>
+    <string name="shopping_clear_checked">مسح المشتريات</string>
     <plurals name="shopping_cleared">
-        <item quantity="one">تم مسح صنف مشترى واحد</item>
-        <item quantity="two">تم مسح صنفين مشتريين</item>
-        <item quantity="few">تم مسح %1$s أصناف مشتراة</item>
-        <item quantity="many">تم مسح %1$s صنفًا مشترى</item>
-        <item quantity="other">تم مسح %1$s صنف مشترى</item>
+        <item quantity="one">تم مسح صنف واحد من المشتريات</item>
+        <item quantity="two">تم مسح صنفين من المشتريات</item>
+        <item quantity="few">تم مسح %1$s أصناف من المشتريات</item>
+        <item quantity="many">تم مسح %1$s صنفًا من المشتريات</item>
+        <item quantity="other">تم مسح %1$s صنف من المشتريات</item>
     </plurals>
     <string name="need_out">نفد من المخزون</string>
     <string name="need_low">قارب على النفاد</string>
@@ -452,4 +452,16 @@
     <string name="shopping_share">مشاركة القائمة</string>
     <string name="shopping_share_needs">نواقص</string>
     <string name="shopping_share_chooser">إرسال القائمة</string>
+    <string name="shopping_quick_add">إضافة عدة أصناف</string>
+    <string name="shopping_quick_add_title">إضافة عدة أصناف</string>
+    <string name="shopping_quick_add_hint">صنف في كل سطر. والكمية والوحدة إن وُجدتا: حليب 2 لتر.</string>
+    <string name="shopping_quick_add_action">إضافة</string>
+    <plurals name="shopping_quick_add_count">
+        <item quantity="zero">لا أصناف</item>
+        <item quantity="one">صنف واحد</item>
+        <item quantity="two">صنفان</item>
+        <item quantity="few">%1$s أصناف</item>
+        <item quantity="many">%1$s صنفًا</item>
+        <item quantity="other">%1$s صنف</item>
+    </plurals>
 </resources>

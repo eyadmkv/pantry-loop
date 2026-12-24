@@ -33,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -3208,5 +3209,25 @@ class ScreenshotTest {
             }
         }
         capture("shopping-share-ar.png")
+    }
+
+    /** Quick add: a pasted list, the count it will create, and the sheet's own words. */
+    @Test
+    fun shoppingQuickAddSheet() {
+        compose.setContent {
+            PantryLoopTheme {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                ) {
+                    com.eyadmkv.pantryloop.ui.screens.QuickAddSheetContent(
+                        text = "Milk 2 L\nEggs 12\nBread",
+                        onText = {},
+                        onAdd = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        capture("shopping-quick-add.png")
     }
 }
