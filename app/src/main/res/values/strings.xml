@@ -391,4 +391,7 @@
         <item quantity="one">%1$s day</item>
         <item quantity="other">%1$s days</item>
     </plurals>
+    <string name="shopping_share">Share list</string>
+    <string name="shopping_share_needs">Needs</string>
+    <string name="shopping_share_chooser">Send list</string>
 </resources>

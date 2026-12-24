@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,9 +34,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.R
+import com.eyadmkv.pantryloop.domain.InventoryEntry
 import com.eyadmkv.pantryloop.domain.NeedReason
 import com.eyadmkv.pantryloop.domain.ShoppingItem
 import com.eyadmkv.pantryloop.domain.ShoppingNeed
+import com.eyadmkv.pantryloop.domain.shoppingListText
 import com.eyadmkv.pantryloop.ui.components.EmptyState
 import com.eyadmkv.pantryloop.ui.components.CardInset
 import com.eyadmkv.pantryloop.ui.components.IosCheck
@@ -50,6 +53,7 @@ import com.eyadmkv.pantryloop.ui.components.iosPressable
 import com.eyadmkv.pantryloop.ui.components.iosTint
 import com.eyadmkv.pantryloop.ui.components.SectionHeader
 import com.eyadmkv.pantryloop.ui.components.unitLabel
+import com.eyadmkv.pantryloop.ui.components.iosPressableRow
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
 import com.eyadmkv.pantryloop.ui.theme.Radius
 import com.eyadmkv.pantryloop.ui.theme.Spacing
@@ -70,6 +74,8 @@ fun ShoppingScreen(
     onConvert: (ShoppingItem) -> Unit,
     onClearChecked: () -> Unit,
     onEditItem: (ShoppingItem, String, Double?, MeasureUnit?) -> Unit = { _, _, _, _ -> },
+    /** The list as plain text, for sending to someone who does not have the app. */
+    onShare: (String) -> Unit = {},
     loaded: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
@@ -78,6 +84,15 @@ fun ShoppingScreen(
     var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     val colors = LocalPantryColors.current
 
+    val shareTitle = stringResource(R.string.shopping_title)
+    // Built here, in composition, because the unit label is a string resource.
+    val amountLabels = items.associate { item ->
+        item.id to listOfNotNull(
+            item.quantity?.let { InventoryEntry.formatQuantity(it) },
+            item.unit?.let { unitLabel(it) },
+        ).joinToString(" ")
+    }
+    val needsTitle = stringResource(R.string.shopping_share_needs)
     val unchecked = items.filter { !it.isChecked }
     val checked = items.filter { it.isChecked }
 
@@ -132,6 +147,41 @@ fun ShoppingScreen(
                         tint = iosTint(),
                     )
                 }
+            }
+        }
+
+        if (unchecked.isNotEmpty() || checked.isNotEmpty() || needs.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .iosPressableRow(colors.fill) {
+                        val text = shoppingListText(
+                            title = shareTitle,
+                            toBuy = unchecked,
+                            bought = checked,
+                            needs = needs,
+                            needsTitle = needsTitle,
+                            quantityLabel = { item -> amountLabels[item.id].orEmpty() },
+                        )
+                        onShare(text)
+                    }
+                    .padding(horizontal = SeparatorInset, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Share,
+                    contentDescription = null,
+                    tint = colors.tint,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.shopping_share),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.tint,
+                )
             }
         }
         // The field is a control, the list is its own thing: a full 16dp between them.

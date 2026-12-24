@@ -239,6 +239,21 @@ fun PantryApp(
                     onAddAllNeeds = { vm.addAllNeeds() },
                     onConvert = { vm.convertToInventory(it, locations.firstOrNull()?.id) },
                     onClearChecked = { vm.clearChecked() },
+                    // Plain text out through the system share sheet: no account, no
+                    // link, nothing of ours in the middle.
+                    onShare = { text ->
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent.createChooser(
+                                    android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(android.content.Intent.EXTRA_TEXT, text)
+                                    },
+                                    context.getString(R.string.shopping_share_chooser),
+                                ),
+                            )
+                        }
+                    },
                     onEditItem = { item, name, quantity, unit ->
                         vm.editShoppingItem(item, name, quantity, unit)
                     },

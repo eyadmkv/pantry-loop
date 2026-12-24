@@ -449,4 +449,7 @@
         <item quantity="many">%1$s يومًا</item>
         <item quantity="other">%1$s يوم</item>
     </plurals>
+    <string name="shopping_share">مشاركة القائمة</string>
+    <string name="shopping_share_needs">نواقص</string>
+    <string name="shopping_share_chooser">إرسال القائمة</string>
 </resources>

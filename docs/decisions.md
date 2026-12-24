@@ -17,7 +17,7 @@ different from the document), **confirmed** (agrees with the documents).
 | DEC-011 | Authentication | Method unresolved | No accounts at all | deferred | No session, no credentials, nothing to migrate when accounts arrive. |
 | DEC-012 | Household invitation | Channel unresolved | No invitations | deferred | Follows DEC-002. |
 | DEC-016 | Licence | Apache-2.0 or AGPL-3.0 | Apache-2.0 | changed | The owner chose Apache-2.0 on 2026-12-24. Recorded here because the decision log still lists it as open. |
-| DEC-022 | Leftovers | Core concept, proposal open | Not implemented yet | deferred | A leftover is not a lot with a source marker in this build. Expiry works the same for every lot. |
+| DEC-022 | Leftovers | Core concept, proposal open | Implemented in 0.4.0 | confirmed | A leftover is a lot with a source, carrying the day it was cooked and a shelf life; its expiry date is derived from those two, so urgency, reminders, shopping and the widget need no special case. |
 
 ## Android-first scope
 
@@ -25,6 +25,14 @@ This repository is the Android client. The web client, sync, accounts and househ
 sharing are deferred, not dropped: each needs its own work (a second client, a
 backend, an identity model, an authorization model) and none of it is stubbed or
 faked here. Local use with no account is the whole product, and it works offline.
+
+## Added without a planning-document counterpart
+
+- **Sharing the shopping list as text.** The planning documents assume a household
+  shares one workspace through a server, which this build does not have. Until then
+  the list leaves the phone as plain text through the system share sheet: no account,
+  no link, nothing of ours in the middle. Recorded here because it is a product
+  decision the documents do not cover.
 
 ## Small divergences worth knowing
 
