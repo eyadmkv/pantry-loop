@@ -245,9 +245,9 @@
         <item quantity="zero">اليوم</item>
         <item quantity="one">يوم واحد</item>
         <item quantity="two">يومان</item>
-        <item quantity="few">%1$d أيام</item>
-        <item quantity="many">%1$d يومًا</item>
-        <item quantity="other">%1$d يوم</item>
+        <item quantity="few">%1$s أيام</item>
+        <item quantity="many">%1$s يومًا</item>
+        <item quantity="other">%1$s يوم</item>
     </plurals>
     <plurals name="shopping_needs">
         <item quantity="zero">لا أصناف ناقصة</item>
@@ -269,9 +269,9 @@
         <item quantity="zero">بدون نافذة</item>
         <item quantity="one">يوم واحد</item>
         <item quantity="two">يومان</item>
-        <item quantity="few">%1$d أيام</item>
-        <item quantity="many">%1$d يومًا</item>
-        <item quantity="other">%1$d يوم</item>
+        <item quantity="few">%1$s أيام</item>
+        <item quantity="many">%1$s يومًا</item>
+        <item quantity="other">%1$s يوم</item>
     </plurals>
     <string name="leftover_label">بقايا</string>
     <string name="field_leftover">هذه بقايا</string>
@@ -430,5 +430,23 @@
         <item quantity="few">%1$s أصناف تحتاج انتباهك</item>
         <item quantity="many">%1$s صنفًا يحتاج انتباهك</item>
         <item quantity="other">%1$s صنف يحتاج انتباهك</item>
+    </plurals>
+    <string name="leftover_dates_header">بقايا</string>
+    <string name="field_made_on">تاريخ التحضير</string>
+    <string name="field_keeps_for">مدة الصلاحية</string>
+    <string name="leftover_use_by">يُستهلك قبل</string>
+    <string name="leftover_already_past">فات موعده</string>
+    <string name="leftover_cleared">حُذف تاريخ الاستخدام الذي حسبه التطبيق. حدّد تاريخًا إن أردت الاحتفاظ به.</string>
+    <string name="shelf_life_less">أيام أقل</string>
+    <string name="shelf_life_more">أيام أكثر</string>
+    <string name="details_made_on">تاريخ التحضير</string>
+    <string name="details_use_by">يُستهلك قبل</string>
+    <plurals name="shelf_life_days">
+        <item quantity="zero">%1$s يوم</item>
+        <item quantity="one">%1$s يوم</item>
+        <item quantity="two">%1$s يوم</item>
+        <item quantity="few">%1$s أيام</item>
+        <item quantity="many">%1$s يومًا</item>
+        <item quantity="other">%1$s يوم</item>
     </plurals>
 </resources>

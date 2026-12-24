@@ -1599,7 +1599,7 @@ class ScreenshotTest {
                         locations = locations,
                         categories = categories,
                         onBack = {},
-                        onSave = { _, _, _, _, _, _, _, _, _, _, _ -> },
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -2407,7 +2407,7 @@ class ScreenshotTest {
                         locations = locations,
                         categories = categories,
                         onBack = {},
-                        onSave = { _, _, _, _, _, _, _, _, _, _, _ -> },
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -2592,7 +2592,7 @@ class ScreenshotTest {
                         locations = locations,
                         categories = categories,
                         onBack = {},
-                        onSave = { _, _, _, _, _, _, _, _, _, _, _ -> },
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -2617,7 +2617,7 @@ class ScreenshotTest {
                         locations = locations,
                         categories = categories,
                         onBack = {},
-                        onSave = { _, _, _, _, _, _, _, _, _, _, _ -> },
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -3043,5 +3043,107 @@ class ScreenshotTest {
         } finally {
             java.util.Locale.setDefault(previous)
         }
+    }
+
+    // ---- leftovers (DEC-032 to DEC-035) ----
+
+    private fun leftoverForm(entry: InventoryEntry, name: String, arabic: Boolean = false) {
+        compose.setContent {
+            Shell(Route.Add, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    AddEditScreen(
+                        editing = entry,
+                        initialName = entry.name,
+                        barcode = null,
+                        locations = locations,
+                        categories = categories,
+                        onBack = {},
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture(name)
+    }
+
+    /** A leftover that is still good: made today, keeps three days, use by in three. */
+    @Test
+    fun leftoverFormFresh() {
+        val now = LocalDate.now()
+        leftoverForm(
+            entry(
+                "soup", "Soup", TrackingMode.QUANTITY, 2.0, MeasureUnit.PIECE,
+                now.plusDays(3), "loc-fridge", null, null,
+                source = com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER,
+            ).copy(madeOn = now, shelfLifeDays = 3),
+            "leftover-form-fresh.png",
+        )
+    }
+
+    /**
+     * The case that actually happens: made five days ago, keeps three, so the use-by
+     * date is already in the past. It has to say so rather than show a blank or a
+     * negative.
+     */
+    @Test
+    fun leftoverFormPast() {
+        val now = LocalDate.now()
+        leftoverForm(
+            entry(
+                "stew", "Stew", TrackingMode.QUANTITY, 1.0, MeasureUnit.PIECE,
+                now.minusDays(2), "loc-fridge", null, null,
+                source = com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER,
+            ).copy(madeOn = now.minusDays(5), shelfLifeDays = 3),
+            "leftover-form-past.png",
+        )
+    }
+
+    /** Arabic, written rather than translated, on the same form. */
+    @Test
+    @Config(qualifiers = "ar-rEG-w411dp-h2400dp-xxhdpi")
+    fun leftoverFormArabic() {
+        val now = LocalDate.now()
+        leftoverForm(
+            entry(
+                "soup", "شوربة", TrackingMode.QUANTITY, 2.0, MeasureUnit.PIECE,
+                now.plusDays(3), "loc-fridge", null, null,
+                source = com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER,
+            ).copy(madeOn = now, shelfLifeDays = 3),
+            "leftover-form-ar.png",
+        )
+    }
+
+    /** The item screen names both dates: made on, and use by. */
+    @Test
+    fun leftoverDetails() {
+        val now = LocalDate.now()
+        compose.setContent {
+            Shell(Route.Details("lot-soup"), AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ItemDetailsScreen(
+                        entry = entry(
+                            "soup", "Soup", TrackingMode.QUANTITY, 2.0, MeasureUnit.PIECE,
+                            now.plusDays(3), "loc-fridge", null, null,
+                            source = com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER,
+                        ).copy(madeOn = now, shelfLifeDays = 3),
+                        movements = emptyList(),
+                        prefs = UserPrefs(),
+                        today = now,
+                        locations = locations,
+                        onBack = {},
+                        onEdit = {},
+                        onUsedUp = {},
+                        onConsumeOne = {},
+                        onDelete = {},
+                        onAddToShopping = {},
+                        onSetState = {},
+                        onMove = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("leftover-details.png")
     }
 }

@@ -15,6 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -81,6 +87,8 @@ fun AddEditScreen(
         lowThreshold: Double?,
         categoryId: String?,
         isLeftover: Boolean,
+        madeOn: java.time.LocalDate?,
+        shelfLifeDays: Int?,
     ) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,6 +112,20 @@ fun AddEditScreen(
     var isLeftover by remember(editing) {
         mutableStateOf(editing?.source == com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER)
     }
+    // A leftover knows the day it was cooked and how long it keeps, and its expiry is
+    // worked out from those two (DEC-032, DEC-033). The day opens on today, because a
+    // leftover is normally entered the day it is made.
+    var madeOn by remember(editing) { mutableStateOf(editing?.madeOn ?: LocalDate.now()) }
+    var shelfLifeDays by remember(editing) {
+        mutableStateOf(
+            editing?.shelfLifeDays
+                ?: com.eyadmkv.pantryloop.domain.DEFAULT_LEFTOVER_SHELF_LIFE_DAYS,
+        )
+    }
+    // Set when the switch is turned off and a date the app had worked out is removed,
+    // so the form can say what happened instead of a date silently vanishing.
+    var derivedDateCleared by remember { mutableStateOf(false) }
+    val derivedExpiry = com.eyadmkv.pantryloop.domain.leftoverExpiry(madeOn, shelfLifeDays)
     var categoryMenuOpen by remember { mutableStateOf(false) }
     var unitMenuOpen by remember { mutableStateOf(false) }
     // Once the person picks a unit themselves, the app stops guessing for them.
@@ -152,12 +174,14 @@ fun AddEditScreen(
                             if (mode == TrackingMode.QUANTITY) quantityValue else null,
                             if (mode == TrackingMode.QUANTITY) unit else null,
                             if (mode == TrackingMode.STOCK_STATE) state else null,
-                            expiry,
+                            if (isLeftover) derivedExpiry else expiry,
                             locationId,
                             notes.takeIf { it.isNotBlank() },
                             lowThresholdText.replace(',', '.').toDoubleOrNull(),
                             categoryId,
                             isLeftover,
+                            if (isLeftover) madeOn else null,
+                            if (isLeftover) shelfLifeDays else null,
                         )
                     }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -295,27 +319,69 @@ fun AddEditScreen(
                 }
             }
 
-            IosSectionHeader(text = stringResource(R.string.field_expiry))
-            SectionCard {
-                MenuRow(
-                    label = stringResource(R.string.field_expiry),
-                    value = expiry?.let { formatDate(it, locale) } ?: stringResource(R.string.expiry_none_short),
-                    onClick = { expirySheetOpen = true },
-                )
-                // What the date means, so a date is never just a date.
-                if (expiry != null) {
-                    IosSeparator()
-                    Text(
-                        text = expiryMeaning(expiry!!, LocalDate.now()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(
-                            start = SeparatorInset,
-                            end = CardInset,
-                            top = 8.dp,
-                            bottom = 8.dp,
-                        ),
+            if (isLeftover) {
+                // A leftover does not ask for a date: it asks when it was made and how
+                // long it keeps, and shows the date those two produce.
+                IosSectionHeader(text = stringResource(R.string.leftover_dates_header))
+                SectionCard {
+                    MenuRow(
+                        label = stringResource(R.string.field_made_on),
+                        value = formatDate(madeOn, locale),
+                        onClick = { expirySheetOpen = true },
                     )
+                    IosSeparator()
+                    ShelfLifeRow(
+                        label = stringResource(R.string.field_keeps_for),
+                        days = shelfLifeDays,
+                        onChange = {
+                            shelfLifeDays = it
+                            derivedDateCleared = false
+                        },
+                    )
+                    IosSeparator()
+                    LeftoverUseBy(
+                        date = derivedExpiry,
+                        today = LocalDate.now(),
+                        locale = locale,
+                    )
+                }
+            } else {
+                IosSectionHeader(text = stringResource(R.string.field_expiry))
+                SectionCard {
+                    MenuRow(
+                        label = stringResource(R.string.field_expiry),
+                        value = expiry?.let { formatDate(it, locale) } ?: stringResource(R.string.expiry_none_short),
+                        onClick = { expirySheetOpen = true },
+                    )
+                    // What the date means, so a date is never just a date.
+                    if (expiry != null) {
+                        IosSeparator()
+                        Text(
+                            text = expiryMeaning(expiry!!, LocalDate.now()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                start = SeparatorInset,
+                                end = CardInset,
+                                top = 8.dp,
+                                bottom = 8.dp,
+                            ),
+                        )
+                    }
+                    if (derivedDateCleared) {
+                        IosSeparator()
+                        Text(
+                            text = stringResource(R.string.leftover_cleared),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(
+                                start = SeparatorInset,
+                                end = CardInset,
+                                top = 8.dp,
+                                bottom = 8.dp,
+                            ),
+                        )
+                    }
                 }
             }
 
@@ -362,7 +428,26 @@ fun AddEditScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    IosSwitch(checked = isLeftover, onCheckedChange = { isLeftover = it })
+                    IosSwitch(
+                        checked = isLeftover,
+                        onCheckedChange = { on ->
+                            isLeftover = on
+                            if (on) {
+                                // The app takes the date over: whatever was typed is set
+                                // aside and the rule decides while the switch is on.
+                                expiry = null
+                                derivedDateCleared = false
+                            } else {
+                                // Turning it off hands the date back. Only a date this
+                                // app worked out is removed; a typed one stays (DEC-034).
+                                val derived = derivedExpiry
+                                if (derived != null && expiry == derived) {
+                                    expiry = null
+                                    derivedDateCleared = true
+                                }
+                            }
+                        },
+                    )
                 }
             }
 
@@ -434,10 +519,11 @@ fun AddEditScreen(
     }
     if (expirySheetOpen) {
         ExpirySheet(
-            selected = expiry,
+            selected = if (isLeftover) madeOn else expiry,
             today = LocalDate.now(),
             onPick = { picked ->
-                expiry = picked
+                if (isLeftover) madeOn = picked else expiry = picked
+                derivedDateCleared = false
                 expirySheetOpen = false
             },
             onDismiss = { expirySheetOpen = false },
@@ -533,6 +619,116 @@ private fun LedgerDividerLine() {
     ) {
         androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
             drawRect(color = colors.border)
+        }
+    }
+}
+
+/**
+ * How long a leftover keeps, in whole days.
+ *
+ * A stepper rather than a text field because the range is small and bounded
+ * (DEC-033), and both buttons are 48dp so it works with a thumb. The bounds are
+ * enforced here and again in the rule, so a stale value cannot escape either way.
+ */
+@Composable
+private fun ShelfLifeRow(label: String, days: Int, onChange: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(start = SeparatorInset, end = CardInset, top = 2.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        val canGoDown = days > com.eyadmkv.pantryloop.domain.MIN_LEFTOVER_SHELF_LIFE_DAYS
+        val canGoUp = days < com.eyadmkv.pantryloop.domain.MAX_LEFTOVER_SHELF_LIFE_DAYS
+        StepperButton(
+            symbol = "−",
+            description = stringResource(R.string.shelf_life_less),
+            enabled = canGoDown,
+            onClick = { if (canGoDown) onChange(days - 1) },
+        )
+        Text(
+            text = pluralStringResource(
+                R.plurals.shelf_life_days,
+                days,
+                String.format(java.util.Locale.US, "%d", days),
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 76.dp),
+        )
+        StepperButton(
+            symbol = "+",
+            description = stringResource(R.string.shelf_life_more),
+            enabled = canGoUp,
+            onClick = { if (canGoUp) onChange(days + 1) },
+        )
+    }
+}
+
+@Composable
+private fun StepperButton(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .then(if (enabled) Modifier.iosPressable(onClick) else Modifier)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = symbol,
+            style = MaterialTheme.typography.titleLarge,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+        )
+    }
+}
+
+/**
+ * The date the leftover rule produces, said in words.
+ *
+ * A use-by that has already passed is the case that actually happens, so it is
+ * named: "Already past" in the error colour, with the date still shown. No negative
+ * day count and no blank row.
+ */
+@Composable
+private fun LeftoverUseBy(date: LocalDate?, today: LocalDate, locale: java.util.Locale) {
+    val past = date != null && date.isBefore(today)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .padding(start = SeparatorInset, end = CardInset, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.leftover_use_by),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = date?.let { formatDate(it, locale) } ?: stringResource(R.string.expiry_none_short),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (past) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = when {
+                    date == null -> ""
+                    past -> stringResource(R.string.leftover_already_past)
+                    else -> expiryMeaning(date, today)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (past) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

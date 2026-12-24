@@ -326,7 +326,7 @@ fun PantryApp(
                     locations = locations,
                     categories = categories,
                     onBack = { stack.removeAt(stack.lastIndex) },
-                    onSave = { name, mode, quantity, unit, state, expiry, locationId, notes, low, categoryId, isLeftover ->
+                    onSave = { name, mode, quantity, unit, state, expiry, locationId, notes, low, categoryId, isLeftover, madeOn, shelfLife ->
                         vm.addItem(
                             name = name,
                             trackingMode = mode,
@@ -339,6 +339,8 @@ fun PantryApp(
                             lowThreshold = low,
                             categoryId = categoryId,
                             isLeftover = isLeftover,
+                            madeOn = madeOn,
+                            shelfLifeDays = shelfLife,
                             barcode = addBarcode,
                         ) {
                             stack.removeAt(stack.lastIndex)
@@ -358,7 +360,7 @@ fun PantryApp(
                             locations = locations,
                             categories = categories,
                             onBack = { stack.removeAt(stack.lastIndex) },
-                            onSave = { name, _, quantity, unit, state, expiry, locationId, notes, _, categoryId, _ ->
+                            onSave = { name, _, quantity, unit, state, expiry, locationId, notes, _, categoryId, _, madeOn, shelfLife ->
                                 vm.editItem(
                                     lotId = entry.lotId,
                                     name = name,
@@ -369,6 +371,8 @@ fun PantryApp(
                                     locationId = locationId,
                                     notes = notes,
                                     categoryId = categoryId,
+                                    madeOn = madeOn,
+                                    shelfLifeDays = shelfLife,
                                 ) { stack.removeAt(stack.lastIndex) }
                             },
                         )

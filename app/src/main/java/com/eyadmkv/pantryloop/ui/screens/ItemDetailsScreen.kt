@@ -200,9 +200,21 @@ fun ItemDetailsScreen(
                         label = stringResource(R.string.details_place),
                         value = place ?: stringResource(R.string.location_other),
                     )
+                    // A leftover carries the day it was cooked as well as the date it
+                    // should be used by, and both are named rather than one standing in
+                    // for the other (DEC-035).
+                    entry.madeOn?.let { made ->
+                        IosSeparator()
+                        DetailRow(
+                            label = stringResource(R.string.details_made_on),
+                            value = formatDate(made, locale),
+                        )
+                    }
                     IosSeparator()
                     DetailRow(
-                        label = stringResource(R.string.details_expiry),
+                        label = stringResource(
+                            if (entry.madeOn != null) R.string.details_use_by else R.string.details_expiry,
+                        ),
                         onClick = { expiryOpen = true },
                         value = entry.expiryDate?.let { formatDate(it, locale) } ?: stringResource(R.string.expiry_none),
                         valueColor = when (status) {

@@ -125,6 +125,8 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
         lowThreshold: Double?,
         categoryId: String?,
         isLeftover: Boolean = false,
+        madeOn: java.time.LocalDate? = null,
+        shelfLifeDays: Int? = null,
         barcode: String?,
         onDone: (String) -> Unit,
     ) {
@@ -145,6 +147,8 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
                 } else {
                     com.eyadmkv.pantryloop.domain.LotSource.PURCHASE
                 },
+                madeOn = madeOn,
+                shelfLifeDays = shelfLifeDays,
                 openFoodFactsBarcode = barcode,
             )
             scheduleReminder(lotId, name, expiryDate)
@@ -163,10 +167,12 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
         locationId: String?,
         notes: String?,
         categoryId: String?,
+        madeOn: java.time.LocalDate? = null,
+        shelfLifeDays: Int? = null,
         onDone: () -> Unit,
     ) {
         viewModelScope.launch {
-            repo.editItem(lotId, name, quantity, unit, stockState, expiryDate, locationId, notes, categoryId)
+            repo.editItem(lotId, name, quantity, unit, stockState, expiryDate, locationId, notes, categoryId, madeOn, shelfLifeDays)
             scheduleReminder(lotId, name, expiryDate)
             _message.value = UiMessage(getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.saved_item, name))
             onDone()

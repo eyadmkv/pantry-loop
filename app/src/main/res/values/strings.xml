@@ -239,8 +239,8 @@
     <string name="reminder_body">Date entered: %1$s. Your warning window is %2$d days.</string>
     <string name="settings_licence">Apache License 2.0</string>
     <plurals name="expiry_days">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
     </plurals>
     <plurals name="shopping_needs">
         <item quantity="one">%1$d item out or missing</item>
@@ -251,8 +251,8 @@
         <item quantity="other">Purchased (%1$d)</item>
     </plurals>
     <plurals name="window_days">
-        <item quantity="one">%1$d day</item>
-        <item quantity="other">%1$d days</item>
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
     </plurals>
     <string name="leftover_label">Leftover</string>
     <string name="field_leftover">This is a leftover</string>
@@ -376,5 +376,19 @@
     <plurals name="widget_attention">
         <item quantity="one">%1$s item needs attention</item>
         <item quantity="other">%1$s items need attention</item>
+    </plurals>
+    <string name="leftover_dates_header">Leftover</string>
+    <string name="field_made_on">Made on</string>
+    <string name="field_keeps_for">Keeps for</string>
+    <string name="leftover_use_by">Use by</string>
+    <string name="leftover_already_past">Already past</string>
+    <string name="leftover_cleared">The use-by date this app worked out was cleared. Set a date to keep one.</string>
+    <string name="shelf_life_less">Fewer days</string>
+    <string name="shelf_life_more">More days</string>
+    <string name="details_made_on">Made on</string>
+    <string name="details_use_by">Use by</string>
+    <plurals name="shelf_life_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
     </plurals>
 </resources>
