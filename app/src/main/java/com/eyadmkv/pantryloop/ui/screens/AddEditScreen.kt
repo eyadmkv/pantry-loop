@@ -319,7 +319,6 @@ fun AddEditScreen(
                 }
             }
 
-            IosSectionHeader(text = stringResource(R.string.field_leftover))
             SectionCard {
                 Row(
                     modifier = Modifier
@@ -361,13 +360,11 @@ fun AddEditScreen(
                         },
                     )
                 }
-            }
-
-            if (isLeftover) {
                 // A leftover does not ask for a date: it asks when it was made and how
-                // long it keeps, and shows the date those two produce.
-                IosSectionHeader(text = stringResource(R.string.leftover_dates_header))
-                SectionCard {
+                // long it keeps, and shows the date those two produce. These rows live in
+                // the same card as the switch that turns them on, so the concept is named
+                // once rather than by a header and a row saying the same words.
+                if (isLeftover) {
                     MenuRow(
                         label = stringResource(R.string.field_made_on),
                         value = formatDate(madeOn, locale),
@@ -389,7 +386,9 @@ fun AddEditScreen(
                         locale = locale,
                     )
                 }
-            } else {
+            }
+
+            if (!isLeftover) {
                 IosSectionHeader(text = stringResource(R.string.field_expiry))
                 SectionCard {
                     MenuRow(

@@ -35,7 +35,7 @@
     <string name="expiry_soon">قارب على الانتهاء</string>
     <string name="expiry_today">اليوم</string>
     <string name="expiry_tomorrow">يوم واحد</string>
-    <string name="expiry_in_days">%1$d أيام</string>
+    <string name="expiry_in_days">%1$s أيام</string>
     <string name="details_expires">ينتهي %1$s</string>
     <string name="details_place">المكان</string>
     <string name="details_expiry">تاريخ الانتهاء</string>
@@ -48,7 +48,7 @@
     <string name="filter_all">الكل</string>
     <string name="filter_use_soon">قريبًا</string>
     <string name="filter_title">تصفية</string>
-    <string name="filter_count">تصفية · %1$d</string>
+    <string name="filter_count">تصفية · %1$s</string>
     <string name="filter_group_place">المكان</string>
     <string name="filter_group_tracking">التتبع</string>
     <string name="filter_group_status">الحالة</string>
@@ -78,12 +78,12 @@
     <string name="shopping_title">التسوق</string>
     <string name="shopping_add">إضافة</string>
     <string name="shopping_add_hint">إضافة صنف</string>
-    <string name="shopping_needs_title">%1$d أصناف نفدت أو مفقودة</string>
+    <string name="shopping_needs_title">%1$s أصناف نفدت أو مفقودة</string>
     <string name="shopping_needs_body">مولّدة من مخزونك. لا يُضاف شيء حتى توافق.</string>
     <string name="shopping_add_all">أضف الكل إلى القائمة</string>
     <string name="shopping_empty_title">قائمتك فارغة</string>
     <string name="shopping_empty_body">أضف صنفًا بالاسم. الكمية اختيارية.</string>
-    <string name="shopping_purchased">تم شراؤه (%1$d)</string>
+    <string name="shopping_purchased">تم شراؤه (%1$s)</string>
     <string name="shopping_convert">أضف إلى المخزون</string>
     <string name="shopping_clear_checked">مسح المشترى</string>
     <plurals name="shopping_cleared">
@@ -109,7 +109,7 @@
     <string name="home_more_attention">%1$s صنف آخر</string>
     <string name="home_nothing_attention_body">لا أصناف منتهية ولا شيء على وشك النفاد.</string>
     <string name="home_shopping_preview">التسوق</string>
-    <string name="home_shopping_detail">%1$d في القائمة · %2$d مقترح</string>
+    <string name="home_shopping_detail">%1$s في القائمة · %2$s مقترح</string>
 
     <!-- item details -->
     <string name="details_actions">إجراءات</string>
@@ -158,7 +158,7 @@
     <string name="theme_dark">داكن</string>
     <string name="theme_system">النظام</string>
     <string name="settings_expiry_window">نافذة «ينتهي قريبًا»</string>
-    <string name="window_days">%1$d أيام</string>
+    <string name="window_days">%1$s أيام</string>
     <string name="settings_reminders">تذكيرات الانتهاء</string>
     <string name="settings_reminders_desc">تذكير لكل صنف، في اليوم الذي يدخل فيه نافذة التنبيه.</string>
     <string name="settings_account">الحساب</string>
@@ -170,8 +170,8 @@
     <string name="settings_restore">استعادة JSON</string>
     <string name="settings_export_done">تم حفظ النسخة الاحتياطية.</string>
     <string name="settings_restore_confirm">استبدال البيانات المحلية؟</string>
-    <string name="settings_restore_confirm_body">الملف يحتوي %1$d أصناف و%2$d دفعات. الاستعادة تستبدل كل شيء على هذا الجهاز.</string>
-    <string name="settings_restore_done">تمت استعادة %1$d أصناف و%2$d دفعات.</string>
+    <string name="settings_restore_confirm_body">الملف يحتوي %1$s أصناف و%2$s دفعات. الاستعادة تستبدل كل شيء على هذا الجهاز.</string>
+    <string name="settings_restore_done">تمت استعادة %1$s أصناف و%2$s دفعات.</string>
     <string name="settings_about">حول</string>
     <string name="settings_version">Pantry Loop %1$s</string>
     <string name="settings_about_body">مخزون مؤن محلي أولًا. هذه النسخة تحتفظ بكل شيء على هذا الجهاز: بلا حساب، بلا خادم، بلا مزامنة.</string>
@@ -202,12 +202,12 @@
     <string name="deleted_item">تم حذف %1$s</string>
     <string name="added_to_shopping">أُضيف %1$s إلى القائمة</string>
     <string name="already_on_list">%1$s موجود في القائمة بالفعل</string>
-    <string name="added_needs">أُضيفت %1$d أصناف إلى القائمة</string>
+    <string name="added_needs">أُضيفت %1$s أصناف إلى القائمة</string>
     <string name="added_to_inventory">أُضيف %1$s إلى المخزون</string>
 
     <!-- reminders -->
     <string name="reminders_channel_name">تذكيرات الانتهاء</string>
-    <string name="reminders_title">%1$d أصناف تحتاج انتباهك</string>
+    <string name="reminders_title">%1$s أصناف تحتاج انتباهك</string>
 
     <!-- units -->
     <string name="unit_gram">جم</string>
@@ -239,7 +239,7 @@
     <string name="list_renamed">أصبح الاسم %1$s</string>
     <string name="reminder_title_expired">%1$s تجاوز تاريخه</string>
     <string name="reminder_title_soon">%1$s ينتهي قريبًا</string>
-    <string name="reminder_body">التاريخ المُدخل: %1$s. نافذة التنبيه %2$d أيام.</string>
+    <string name="reminder_body">التاريخ المُدخل: %1$s. نافذة التنبيه %2$s أيام.</string>
     <string name="settings_licence">رخصة أباتشي 2.0</string>
     <plurals name="expiry_days">
         <item quantity="zero">اليوم</item>
@@ -253,17 +253,17 @@
         <item quantity="zero">لا أصناف ناقصة</item>
         <item quantity="one">صنف واحد ناقص</item>
         <item quantity="two">صنفان ناقصان</item>
-        <item quantity="few">%1$d أصناف ناقصة</item>
-        <item quantity="many">%1$d صنفًا ناقصًا</item>
-        <item quantity="other">%1$d صنف ناقص</item>
+        <item quantity="few">%1$s أصناف ناقصة</item>
+        <item quantity="many">%1$s صنفًا ناقصًا</item>
+        <item quantity="other">%1$s صنف ناقص</item>
     </plurals>
     <plurals name="shopping_purchased">
         <item quantity="zero">تم شراؤه</item>
         <item quantity="one">تم شراء صنف واحد</item>
         <item quantity="two">تم شراء صنفين</item>
-        <item quantity="few">تم شراء %1$d أصناف</item>
-        <item quantity="many">تم شراء %1$d صنفًا</item>
-        <item quantity="other">تم شراء %1$d صنف</item>
+        <item quantity="few">تم شراء %1$s أصناف</item>
+        <item quantity="many">تم شراء %1$s صنفًا</item>
+        <item quantity="other">تم شراء %1$s صنف</item>
     </plurals>
     <plurals name="window_days">
         <item quantity="zero">بدون نافذة</item>
@@ -339,25 +339,25 @@
         <item quantity="zero">لا عناصر</item>
         <item quantity="one">عنصر واحد</item>
         <item quantity="two">عنصران</item>
-        <item quantity="few">%1$d عناصر</item>
-        <item quantity="many">%1$d عنصرًا</item>
-        <item quantity="other">%1$d عنصر</item>
+        <item quantity="few">%1$s عناصر</item>
+        <item quantity="many">%1$s عنصرًا</item>
+        <item quantity="other">%1$s عنصر</item>
     </plurals>
     <plurals name="manage_archive_place_hint">
         <item quantity="zero">لن يتأثر أي عنصر.</item>
         <item quantity="one">عنصر واحد سيبقى بلا مكان.</item>
         <item quantity="two">عنصران سيبقيان بلا مكان.</item>
-        <item quantity="few">%1$d عناصر ستبقى بلا مكان.</item>
-        <item quantity="many">%1$d عنصرًا سيبقى بلا مكان.</item>
-        <item quantity="other">%1$d عنصر سيبقى بلا مكان.</item>
+        <item quantity="few">%1$s عناصر ستبقى بلا مكان.</item>
+        <item quantity="many">%1$s عنصرًا سيبقى بلا مكان.</item>
+        <item quantity="other">%1$s عنصر سيبقى بلا مكان.</item>
     </plurals>
     <plurals name="manage_archive_category_hint">
         <item quantity="zero">لن يتأثر أي عنصر.</item>
         <item quantity="one">عنصر واحد سيبقى بلا فئة.</item>
         <item quantity="two">عنصران سيبقيان بلا فئة.</item>
-        <item quantity="few">%1$d عناصر ستبقى بلا فئة.</item>
-        <item quantity="many">%1$d عنصرًا سيبقى بلا فئة.</item>
-        <item quantity="other">%1$d عنصر سيبقى بلا فئة.</item>
+        <item quantity="few">%1$s عناصر ستبقى بلا فئة.</item>
+        <item quantity="many">%1$s عنصرًا سيبقى بلا فئة.</item>
+        <item quantity="other">%1$s عنصر سيبقى بلا فئة.</item>
     </plurals>
 
     <!-- expiry sheet -->
@@ -376,25 +376,25 @@
         <item quantity="zero">اليوم</item>
         <item quantity="one">بعد يوم واحد</item>
         <item quantity="two">بعد يومين</item>
-        <item quantity="few">بعد %1$d أيام</item>
-        <item quantity="many">بعد %1$d يومًا</item>
-        <item quantity="other">بعد %1$d يوم</item>
+        <item quantity="few">بعد %1$s أيام</item>
+        <item quantity="many">بعد %1$s يومًا</item>
+        <item quantity="other">بعد %1$s يوم</item>
     </plurals>
     <plurals name="expiry_meaning_ago">
         <item quantity="zero">اليوم</item>
         <item quantity="one">منذ يوم واحد</item>
         <item quantity="two">منذ يومين</item>
-        <item quantity="few">منذ %1$d أيام</item>
-        <item quantity="many">منذ %1$d يومًا</item>
-        <item quantity="other">منذ %1$d يوم</item>
+        <item quantity="few">منذ %1$s أيام</item>
+        <item quantity="many">منذ %1$s يومًا</item>
+        <item quantity="other">منذ %1$s يوم</item>
     </plurals>
     <plurals name="place_archived">
         <item quantity="zero">تمت أرشفة %1$s. لم يكن فيه شيء.</item>
         <item quantity="one">تمت أرشفة %1$s. عنصره الوحيد أصبح بلا مكان.</item>
         <item quantity="two">تمت أرشفة %1$s. عنصراه أصبحا بلا مكان.</item>
-        <item quantity="few">تمت أرشفة %1$s. %2$d عناصر أصبحت بلا مكان.</item>
-        <item quantity="many">تمت أرشفة %1$s. %2$d عنصرًا أصبحت بلا مكان.</item>
-        <item quantity="other">تمت أرشفة %1$s. %2$d عنصر أصبحت بلا مكان.</item>
+        <item quantity="few">تمت أرشفة %1$s. %2$s عناصر أصبحت بلا مكان.</item>
+        <item quantity="many">تمت أرشفة %1$s. %2$s عنصرًا أصبحت بلا مكان.</item>
+        <item quantity="other">تمت أرشفة %1$s. %2$s عنصر أصبحت بلا مكان.</item>
     </plurals>
     <string name="place_archived_empty">تمت أرشفة %1$s. لم يكن فيه شيء.</string>
 

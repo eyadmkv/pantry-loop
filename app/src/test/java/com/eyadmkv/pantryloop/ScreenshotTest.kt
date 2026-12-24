@@ -3071,7 +3071,7 @@ class ScreenshotTest {
 
     /** A leftover that is still good: made today, keeps three days, use by in three. */
     @Test
-    fun leftoverFormFresh() {
+    fun leftoverFormOn() {
         val now = LocalDate.now()
         leftoverForm(
             entry(
@@ -3079,7 +3079,7 @@ class ScreenshotTest {
                 now.plusDays(3), "loc-fridge", null, null,
                 source = com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER,
             ).copy(madeOn = now, shelfLifeDays = 3),
-            "leftover-form-fresh.png",
+            "leftover-form-on.png",
         )
     }
 
