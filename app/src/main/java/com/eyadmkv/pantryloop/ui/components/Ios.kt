@@ -2,25 +2,33 @@ package com.eyadmkv.pantryloop.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -66,7 +78,8 @@ fun IosSectionHeader(text: String, modifier: Modifier = Modifier, trailing: Stri
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = CardInset + SeparatorInset, end = CardInset + SeparatorInset, top = 20.dp, bottom = 7.dp),
+            // Closer to its own rows than to the section above it: 24 above, 8 below.
+            .padding(start = CardInset + SeparatorInset, end = CardInset + SeparatorInset, top = 24.dp, bottom = 8.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
         Text(
@@ -111,7 +124,8 @@ fun IosSeparator(modifier: Modifier = Modifier, leadingInset: Dp = SeparatorInse
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = leadingInset)
+            // The spec: starts at the text edge and stops 16 short of the trailing edge.
+            .padding(start = leadingInset, end = 16.dp)
             .height(0.5.dp)
             .background(colors.separator),
     )
@@ -120,11 +134,17 @@ fun IosSeparator(modifier: Modifier = Modifier, leadingInset: Dp = SeparatorInse
 /** The disclosure chevron that marks a row which opens something. */
 @Composable
 fun IosChevron(tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, modifier: Modifier = Modifier) {
+    // Decoration, not a button: the whole row opens the item. Mirrored by hand
+    // because the drawable is one image, not a Material auto-mirrored vector.
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current ==
+        androidx.compose.ui.unit.LayoutDirection.Rtl
     Icon(
-        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        painter = androidx.compose.ui.res.painterResource(com.eyadmkv.pantryloop.R.drawable.ic_chevron_right),
         contentDescription = null,
         tint = tint,
-        modifier = modifier.size(15.dp),
+        modifier = modifier
+            .size(15.dp)
+            .then(if (rtl) Modifier.scale(-1f, 1f) else Modifier),
     )
 }
 
@@ -146,6 +166,32 @@ fun Modifier.iosPressable(onClick: () -> Unit): Modifier {
 }
 
 /**
+ * Row press feedback: a grey highlight behind the row, the way a native list row
+ * answers a touch. Buttons keep the opacity press; only rows use this, because a
+ * fading row reads as disabled rather than pressed.
+ */
+@Composable
+fun Modifier.iosPressableRow(
+    pressedColor: Color,
+    onClick: () -> Unit,
+): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
+    val colors = LocalPantryColors.current
+    // Pressed is the grey wash; focused is the tint at low alpha, so a keyboard
+    // user can see where they are without a ring shifting the row's geometry.
+    val background = when {
+        pressed -> pressedColor
+        focused -> colors.focus.copy(alpha = 0.14f)
+        else -> Color.Transparent
+    }
+    return this
+        .background(background)
+        .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+}
+
+/**
  * A capsule segmented control: a grey track with a white thumb behind the
  * selected option.
  */
@@ -159,9 +205,10 @@ fun CapsuleSegmented(
     val colors = LocalPantryColors.current
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (colors.isDark) Color(0xFF1C1C1E) else Color(0xFFE9E9EB))
-            .padding(2.dp),
+            .height(36.dp)
+            .clip(RoundedCornerShape(50))
+            .background(colors.fill)
+            .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, label ->
@@ -169,9 +216,9 @@ fun CapsuleSegmented(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 32.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(if (selected) (if (colors.isDark) Color(0xFF3A3A3C) else Color.White) else Color.Transparent)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) colors.surfaceRaised else Color.Transparent)
                     .iosPressable { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -245,7 +292,16 @@ fun IosLargeTitle(
  * Switch, which carries Material's own proportions, ripple and elevation.
  */
 @Composable
-fun IosSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun IosSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    /**
+     * What this switch turns on, in the row's own words. A switch with no name is
+     * announced as "switch" and the person has to guess which one they are on.
+     */
+    label: String? = null,
+) {
     val colors = LocalPantryColors.current
     val offset by animateFloatAsState(if (checked) 20f else 0f, tween(160), label = "switch")
     val track = if (checked) colors.tint else if (colors.isDark) Color(0xFF39393D) else Color(0xFFE5E5EA)
@@ -254,7 +310,16 @@ fun IosSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mo
             .size(width = 51.dp, height = 31.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(track)
-            .iosPressable { onCheckedChange(!checked) }
+            // toggleable gives the switch its role and its on/off state as well as
+            // the tap, which is what a screen reader reads out.
+            .then(
+                if (label != null) {
+                    Modifier.semantics { contentDescription = label }
+                } else {
+                    Modifier
+                },
+            )
+            .toggleable(value = checked, onValueChange = { onCheckedChange(it) }, role = Role.Switch)
             .padding(2.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -404,95 +469,135 @@ fun IosActionSheet(
     options: List<Pair<String, () -> Unit>>,
     cancelLabel: String,
     onCancel: () -> Unit,
+    /** The option already in force, marked so the sheet says what is chosen now. */
+    selectedIndex: Int? = null,
 ) {
     val colors = LocalPantryColors.current
-    Dialog(onDismissRequest = onCancel) {
-        IosActionSheetCard(
-            title = title,
-            options = options,
-            cancelLabel = cancelLabel,
-            onCancel = onCancel,
-        )
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            IosActionSheetCard(
+                title = title,
+                options = options,
+                cancelLabel = cancelLabel,
+                onCancel = onCancel,
+                selectedIndex = selectedIndex,
+            )
+        }
     }
 }
 
-/** The action sheet's card on its own, so the render harness can capture it. */
+/**
+ * The action sheet's card on its own, so the render harness can capture it.
+ *
+ * It is the same shape as every other sheet in the app: grabber, Cancel in the
+ * bar, the title in the middle, then the choices. The options are left-aligned
+ * because a list of unequal labels reads faster down a single edge, and the mark
+ * for the choice in force sits on the right, where this app puts the current
+ * value everywhere else.
+ */
 @Composable
 fun IosActionSheetCard(
     title: String,
     options: List<Pair<String, () -> Unit>>,
     cancelLabel: String,
     onCancel: () -> Unit,
+    selectedIndex: Int? = null,
 ) {
     val colors = LocalPantryColors.current
-    run {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .background(colors.card)
+            .navigationBarsPadding()
+            .padding(bottom = 16.dp),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(36.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.separator),
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = cancelLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.tint,
+                modifier = Modifier
+                    .iosPressable(onCancel)
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.width(60.dp))
+        }
+        // The list scrolls inside the sheet rather than the sheet growing past the
+        // window, and the height is a whole number of rows so it ends on a boundary.
         Column(
             modifier = Modifier
-                .width(300.dp)
-                .padding(bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .heightIn(max = 396.dp)
+                .verticalScroll(rememberScrollState()),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.card),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            options.forEachIndexed { index, (label, action) ->
+                val selected = selectedIndex == index
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(0.5.dp)
-                        .background(colors.separator),
-                )
-                options.forEachIndexed { index, (label, action) ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 44.dp)
-                            .iosPressable(action),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.tint,
-                        )
-                    }
-                    if (index < options.lastIndex) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(0.5.dp)
-                                .background(colors.separator),
+                        .heightIn(min = 48.dp)
+                        .iosPressable(action)
+                        .padding(start = SeparatorInset, end = CardInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (selected) {
+                            androidx.compose.ui.text.font.FontWeight.Medium
+                        } else {
+                            null
+                        },
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (selected) {
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = null,
+                            tint = colors.tint,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colors.card)
-                    .heightIn(min = 48.dp)
-                    .iosPressable(onCancel),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = cancelLabel,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                    color = colors.tint,
-                )
+                if (index < options.lastIndex) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = SeparatorInset)
+                            .height(0.5.dp)
+                            .background(colors.separator),
+                    )
+                }
             }
         }
     }
@@ -527,6 +632,60 @@ fun IosCheck(checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifi
                     color = if (colors.isDark) Color(0xFF0F1112) else Color.White,
                 )
             }
+        }
+    }
+}
+
+/**
+ * A screen's name and its one screen-wide action on one line.
+ *
+ * Shared by Home and Inventory so the two cannot drift: the same size, the same
+ * 44dp row, the same worded action. A glyph alone in a corner is a puzzle; "+ Add"
+ * is a sentence.
+ */
+@Composable
+fun ScreenTitleRow(
+    title: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tint = LocalPantryColors.current.tint
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .padding(start = CardInset, end = CardInset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Row(
+            modifier = Modifier
+                .heightIn(min = 44.dp)
+                .iosPressable(onAction)
+                .padding(start = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = androidx.compose.ui.res.painterResource(com.eyadmkv.pantryloop.R.drawable.ic_plus),
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                text = actionLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = tint,
+                maxLines = 1,
+            )
         }
     }
 }

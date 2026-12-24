@@ -16,11 +16,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         StorageLocationEntity::class,
         ShoppingListEntity::class,
         ShoppingListItemEntity::class,
+        WorkspaceEntity::class,
     ],
-    version = 3,
+    version = 6,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun workspaceDao(): WorkspaceDao
     abstract fun categoryDao(): CategoryDao
     abstract fun foodDao(): FoodDao
     abstract fun lotDao(): LotDao
@@ -56,9 +58,77 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Adds the workspace, the workspace scope and the sync columns every
+         * synchronised row needs (version, and a tombstone where one was
+         * missing). Existing data joins the one local workspace; nothing is lost.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `workspaces` (" +
+                        "`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "`version` INTEGER NOT NULL DEFAULT 0, `deletedAt` INTEGER, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO `workspaces` " +
+                        "(`id`, `name`, `type`, `createdAt`, `updatedAt`, `version`) VALUES " +
+                        "('$LOCAL_WORKSPACE_ID', 'Personal', 'personal', " +
+                        "strftime('%s','now') * 1000, strftime('%s','now') * 1000, 0)",
+                )
+                val tables = listOf(
+                    "categories", "foods", "lots", "movements", "locations", "shopping_lists", "shopping_items",
+                )
+                tables.forEach { table ->
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `workspaceId` TEXT NOT NULL DEFAULT '$LOCAL_WORKSPACE_ID'")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `version` INTEGER NOT NULL DEFAULT 0")
+                }
+                db.execSQL("ALTER TABLE `movements` ADD COLUMN `clientMutationId` TEXT")
+                db.execSQL("ALTER TABLE `shopping_lists` ADD COLUMN `deletedAt` INTEGER")
+            }
+        }
+
+        /**
+         * Adds the outbox watermark to movements. Existing movements are treated
+         * as already acknowledged: they predate any server, so there is nothing
+         * for a sync to send about them.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `movements` ADD COLUMN `syncedAt` INTEGER")
+            }
+        }
+
+        /**
+         * Archiving for places and categories, and the place names snapshotted on
+         * movements so history survives a place being archived or renamed.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `categories` ADD COLUMN `deletedAt` INTEGER")
+                db.execSQL("ALTER TABLE `locations` ADD COLUMN `deletedAt` INTEGER")
+                db.execSQL("ALTER TABLE `movements` ADD COLUMN `fromLocationName` TEXT")
+                db.execSQL("ALTER TABLE `movements` ADD COLUMN `toLocationName` TEXT")
+            }
+        }
+
         fun build(context: Context, name: String = NAME): AppDatabase =
             Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, name)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        // A fresh install starts in its own local workspace, with no
+                        // account and no network (DEC-007, DEC-013).
+                        val now = System.currentTimeMillis()
+                        db.execSQL(
+                            "INSERT OR IGNORE INTO `workspaces` " +
+                                "(`id`, `name`, `type`, `createdAt`, `updatedAt`, `version`) VALUES " +
+                                "('$LOCAL_WORKSPACE_ID', 'Personal', 'personal', $now, $now, 0)",
+                        )
+                    }
+                })
                 .fallbackToDestructiveMigration()
                 .build()
     }

@@ -1,6 +1,12 @@
 package com.eyadmkv.pantryloop.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -59,6 +65,8 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import com.eyadmkv.pantryloop.R
+import com.eyadmkv.pantryloop.ui.components.LocalBackdropBlurSupported
+import com.eyadmkv.pantryloop.ui.components.iosTint
 
 /**
  * The app shell: content plus the four-destination bottom navigation.
@@ -72,9 +80,19 @@ import com.eyadmkv.pantryloop.R
 fun PantryScaffold(
     current: Route,
     onNavigate: (Route) -> Unit,
-    snackbarHostState: SnackbarHostState,
+    /** The message the undo bar is showing, if any. Latest wins; see UndoBar. */
+    barText: String? = null,
+    barActionLabel: String? = null,
+    onBarAction: () -> Unit = {},
+    onBarDismiss: () -> Unit = {},
     /** False for screens that draw their own header under the status bar. */
     consumeTopInset: Boolean = true,
+    /**
+     * The widest the content column gets. One readable column of rows wants a
+     * narrower measure than two panes standing side by side, so the caller sets
+     * it per layout instead of one number serving both badly.
+     */
+    contentMaxWidth: androidx.compose.ui.unit.Dp = 760.dp,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val topLevel = current is Route.Home || current is Route.Inventory ||
@@ -82,10 +100,23 @@ fun PantryScaffold(
 
     val colors = LocalPantryColors.current
     val hazeState = androidx.compose.runtime.remember { HazeState() }
-    Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+    ) {
+    // One breakpoint, one change: below it the four destinations float at the
+    // bottom; at or above it they stand up the leading edge, where a thumb is not
+    // and where a wide window has room. Content keeps its own column either way.
+    val expanded = maxWidth >= 600.dp
+    androidx.compose.foundation.layout.Row(
+        modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+    ) {
+    if (expanded && topLevel) {
+        PantryRail(current = current, onNavigate = onNavigate)
+    }
+    Box(modifier = androidx.compose.ui.Modifier.weight(1f)) {
     Scaffold(
         containerColor = colors.canvas,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {},
         contentWindowInsets = if (consumeTopInset) {
             WindowInsets.safeDrawing
         } else {
@@ -98,6 +129,15 @@ fun PantryScaffold(
                     .fillMaxSize()
                     .hazeSource(state = hazeState),
             ) {
+            Box(
+                modifier = androidx.compose.ui.Modifier
+                    // Order matters: the max width has to be applied before the
+                    // fill, or the fill wins and the column stretches again.
+                    .fillMaxHeight()
+                    .widthIn(max = contentMaxWidth)
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter),
+            ) {
             content(
                 PaddingValues(
                     start = padding.calculateStartPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
@@ -109,18 +149,118 @@ fun PantryScaffold(
                 ),
             )
             }
+            }
         },
     )
-        if (topLevel) {
+        if (topLevel && !expanded) {
             Box(
                 modifier = androidx.compose.ui.Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 10.dp),
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
             ) {
-                IosTabBar(current = current, onNavigate = onNavigate, hazeState = hazeState)
+                IosTabBar(current = current, onNavigate = onNavigate)
             }
         }
+        // Above the capsule, never on top of it.
+        Box(
+            modifier = androidx.compose.ui.Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = if (topLevel && !expanded) 80.dp else 12.dp),
+        ) {
+            com.eyadmkv.pantryloop.ui.components.UndoBar(
+                text = barText,
+                actionLabel = barActionLabel,
+                onAction = onBarAction,
+                onDismiss = onBarDismiss,
+            )
+        }
+    }
+    }
+    }
+}
+
+/**
+ * The same four destinations standing up the leading edge on a wide window.
+ * Same icons, same single tint, same labels; a hairline instead of a floating
+ * capsule, because a rail is part of the furniture rather than a floating control.
+ */
+@Composable
+private fun PantryRail(current: Route, onNavigate: (Route) -> Unit) {
+    val colors = LocalPantryColors.current
+    Column(
+        modifier = androidx.compose.ui.Modifier
+            .width(88.dp)
+            .fillMaxHeight()
+            .background(colors.canvas)
+            .drawBehind {
+                drawLine(
+                    color = colors.separator,
+                    start = androidx.compose.ui.geometry.Offset(size.width, 0f),
+                    end = androidx.compose.ui.geometry.Offset(size.width, size.height),
+                    strokeWidth = 1f,
+                )
+            }
+            .statusBarsPadding()
+            .padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        RailItem(
+            selected = current is Route.Home,
+            iconRes = R.drawable.ic_house,
+            label = stringResource(R.string.nav_home),
+            onClick = { onNavigate(Route.Home) },
+        )
+        RailItem(
+            selected = current is Route.Inventory,
+            iconRes = R.drawable.ic_archive,
+            label = stringResource(R.string.nav_inventory),
+            onClick = { onNavigate(Route.Inventory) },
+        )
+        RailItem(
+            selected = current is Route.Shopping,
+            iconRes = R.drawable.ic_shopping_cart,
+            label = stringResource(R.string.nav_shopping),
+            onClick = { onNavigate(Route.Shopping) },
+        )
+        RailItem(
+            selected = current is Route.Settings,
+            iconRes = R.drawable.ic_settings,
+            label = stringResource(R.string.nav_settings),
+            onClick = { onNavigate(Route.Settings) },
+        )
+    }
+}
+
+@Composable
+private fun RailItem(
+    selected: Boolean,
+    iconRes: Int,
+    label: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = androidx.compose.ui.Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .iosPressable(onClick)
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = androidx.compose.ui.res.painterResource(iconRes),
+            contentDescription = null,
+            tint = if (selected) iosTint() else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = androidx.compose.ui.Modifier.size(24.dp),
+        )
+        Spacer(androidx.compose.ui.Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) iosTint() else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
 }
 
@@ -132,67 +272,49 @@ fun PantryScaffold(
 private fun IosTabBar(
     current: Route,
     onNavigate: (Route) -> Unit,
-    hazeState: HazeState,
 ) {
     val colors = LocalPantryColors.current
-    val blurSupported = isBackdropBlurSupported()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 12.dp, shape = RoundedCornerShape(50), clip = false)
+            // Solid, opaque, one hairline. No blur, no translucency, no cream.
+            // The shadow is for a floating element in light mode only.
+            .then(
+                if (colors.isDark) {
+                    Modifier
+                } else {
+                    Modifier.shadow(elevation = 8.dp, shape = RoundedCornerShape(50), clip = false)
+                },
+            )
+            .height(64.dp)
             .clip(RoundedCornerShape(50))
-            // Real backdrop blur of the content behind the capsule, then the warm
-            // tint on top of it. The tint stays high-alpha so that if capture is
-            // unavailable the capsule degrades to a clean solid, not to glass.
-            .hazeEffect(
-                state = hazeState,
-                style = HazeStyle(
-                    backgroundColor = Color.Transparent,
-                    tint = HazeTint(Color.Transparent),
-                    blurRadius = 24.dp,
-                    noiseFactor = 0f,
-                ),
-            )
-            // The warm cast is drawn here, at a known alpha, so the glass is
-            // measurably translucent instead of the library's opaque tint.
-            .background(
-                (if (colors.isDark) Color(0xFF1C1C1E) else Color(0xFFFBF7F1))
-                    .copy(alpha = glassSurfaceAlpha(blurSupported)),
-            )
-            .border(
-                width = 0.5.dp,
-                color = if (colors.isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(50),
-            )
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .background(colors.surfaceRaised)
+            .border(1.dp, colors.separator, RoundedCornerShape(50))
+            .padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
             TabItem(
                 selected = current is Route.Home,
-                icon = Icons.Outlined.Home,
-                selectedIcon = Icons.Filled.Home,
+                iconRes = R.drawable.ic_house,
                 label = stringResource(R.string.nav_home),
                 onClick = { onNavigate(Route.Home) },
             )
             TabItem(
                 selected = current is Route.Inventory,
-                icon = Icons.Outlined.Inventory2,
-                selectedIcon = Icons.Filled.Inventory2,
+                iconRes = R.drawable.ic_archive,
                 label = stringResource(R.string.nav_inventory),
                 onClick = { onNavigate(Route.Inventory) },
             )
             TabItem(
                 selected = current is Route.Shopping,
-                icon = Icons.Outlined.ShoppingBasket,
-                selectedIcon = Icons.Filled.ShoppingBasket,
+                iconRes = R.drawable.ic_shopping_cart,
                 label = stringResource(R.string.nav_shopping),
                 onClick = { onNavigate(Route.Shopping) },
             )
             TabItem(
                 selected = current is Route.Settings,
-                icon = Icons.Outlined.Settings,
-                selectedIcon = Icons.Filled.Settings,
+                iconRes = R.drawable.ic_settings,
                 label = stringResource(R.string.nav_settings),
                 onClick = { onNavigate(Route.Settings) },
             )
@@ -202,8 +324,7 @@ private fun IosTabBar(
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.TabItem(
     selected: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconRes: Int,
     label: String,
     onClick: () -> Unit,
 ) {
@@ -213,14 +334,14 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(
         modifier = Modifier
             .weight(1f)
             .clip(RoundedCornerShape(50))
-            .background(if (selected) (if (colors.isDark) Color(0xFF3A3A3C) else Color.White) else Color.Transparent)
+            .background(if (selected) colors.fill else Color.Transparent)
             .iosPressable(onClick)
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = if (selected) selectedIcon else icon,
+            painter = androidx.compose.ui.res.painterResource(iconRes),
             contentDescription = null,
             tint = tint,
             modifier = Modifier.size(25.dp),

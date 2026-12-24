@@ -20,6 +20,11 @@ data class UserPrefs(
     val theme: AppTheme = AppTheme.SYSTEM,
     val windowDays: Int = 3,
     val remindersEnabled: Boolean = false,
+    /**
+     * Off means the app makes no version request at all: the check is skipped
+     * before it starts, so neither the gate nor the notice can appear.
+     */
+    val checkForUpdates: Boolean = true,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "pantry_loop_prefs")
@@ -32,6 +37,7 @@ class PreferencesStore(private val context: Context) {
             theme = p[KEY_THEME]?.let { runCatching { AppTheme.valueOf(it) }.getOrNull() } ?: AppTheme.SYSTEM,
             windowDays = p[KEY_WINDOW] ?: 3,
             remindersEnabled = p[KEY_REMINDERS] ?: false,
+            checkForUpdates = p[KEY_UPDATES] ?: true,
         )
     }
 
@@ -51,10 +57,15 @@ class PreferencesStore(private val context: Context) {
         context.dataStore.edit { it[KEY_REMINDERS] = enabled }
     }
 
+    suspend fun setCheckForUpdates(enabled: Boolean) {
+        context.dataStore.edit { it[KEY_UPDATES] = enabled }
+    }
+
     private companion object {
         val KEY_LANGUAGE = stringPreferencesKey("language")
         val KEY_THEME = stringPreferencesKey("theme")
         val KEY_WINDOW = intPreferencesKey("expiry_window_days")
         val KEY_REMINDERS = booleanPreferencesKey("expiry_reminders")
+        val KEY_UPDATES = booleanPreferencesKey("check_for_updates")
     }
 }

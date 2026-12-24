@@ -33,6 +33,9 @@ import com.eyadmkv.pantryloop.ui.components.IosSeparator
 import com.eyadmkv.pantryloop.ui.components.IosSwitch
 import com.eyadmkv.pantryloop.ui.components.SectionCard
 import com.eyadmkv.pantryloop.ui.components.SeparatorInset
+import com.eyadmkv.pantryloop.ui.components.ExpirySheet
+import com.eyadmkv.pantryloop.ui.components.IosActionSheet
+import com.eyadmkv.pantryloop.ui.components.expiryMeaning
 import com.eyadmkv.pantryloop.ui.components.iosPressable
 import com.eyadmkv.pantryloop.ui.components.iosTint
 import com.eyadmkv.pantryloop.ui.components.formatDate
@@ -44,12 +47,25 @@ import com.eyadmkv.pantryloop.ui.theme.Spacing
 import com.eyadmkv.pantryloop.ui.theme.currentLocale
 import java.time.LocalDate
 
+/**
+ * What a new batch of a food the app already knows should start from: how it is
+ * measured, where it lives, and what it is filed under. Quantity is deliberately
+ * absent, because the size of a new batch is genuinely new information.
+ */
+data class FoodDefaults(
+    val name: String,
+    val unit: MeasureUnit?,
+    val locationKey: String?,
+    val categoryId: String?,
+)
+
 /** Add or edit one item. Only the name and a stock value are required. */
 @Composable
 fun AddEditScreen(
     editing: InventoryEntry?,
     initialName: String,
     barcode: String?,
+    existingFoods: List<FoodDefaults> = emptyList(),
     locations: List<StorageLocationEntity>,
     categories: List<CategoryEntity>,
     onBack: () -> Unit,
@@ -90,7 +106,12 @@ fun AddEditScreen(
     }
     var categoryMenuOpen by remember { mutableStateOf(false) }
     var unitMenuOpen by remember { mutableStateOf(false) }
+    // Once the person picks a unit themselves, the app stops guessing for them.
+    var unitChosen by remember(editing) { mutableStateOf(false) }
+    var locationChosen by remember(editing) { mutableStateOf(false) }
+    var categoryChosen by remember(editing) { mutableStateOf(false) }
     var locationMenuOpen by remember { mutableStateOf(false) }
+    var expirySheetOpen by remember { mutableStateOf(false) }
     var showErrors by remember { mutableStateOf(false) }
 
     val quantityValue = quantityText.replace(',', '.').toDoubleOrNull()
@@ -171,6 +192,39 @@ fun AddEditScreen(
                     onValueChange = { name = it },
                     error = if (nameError) stringResource(R.string.validation_name_required) else null,
                 )
+                // A second batch of something already known: say so, so nobody
+                // wonders whether they just created a duplicate. It is the same
+                // food with its own lot, its own date and its own place.
+                val existing = if (editing == null) {
+                    existingFoods.firstOrNull {
+                        name.isNotBlank() && com.eyadmkv.pantryloop.domain.sameName(it.name, name)
+                    }
+                } else {
+                    null
+                }
+                if (existing != null) {
+                    // A second batch starts from what the food already is: how it
+                    // is measured, where it lives, what it is filed under. Each
+                    // one stops inheriting the moment the person picks for
+                    // themselves, so the app guesses once and then gets out of
+                    // the way. Quantity is not inherited on purpose.
+                    androidx.compose.runtime.LaunchedEffect(existing.name) {
+                        if (!unitChosen && existing.unit != null) unit = existing.unit
+                        if (!locationChosen) {
+                            locations.firstOrNull { it.key == existing.locationKey }
+                                ?.let { locationId = it.id }
+                        }
+                        if (!categoryChosen && existing.categoryId != null) {
+                            categoryId = existing.categoryId
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.add_another_batch, existing.name),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = SeparatorInset, end = CardInset, bottom = 10.dp),
+                    )
+                }
             }
 
             IosSectionHeader(text = stringResource(R.string.field_tracking))
@@ -204,17 +258,6 @@ fun AddEditScreen(
                         value = unit?.let { unitLabel(it) } ?: stringResource(R.string.field_unit),
                         onClick = { unitMenuOpen = true },
                     )
-                    DropdownMenu(expanded = unitMenuOpen, onDismissRequest = { unitMenuOpen = false }) {
-                        MeasureUnit.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(unitLabel(option)) },
-                                onClick = {
-                                    unit = option
-                                    unitMenuOpen = false
-                                },
-                            )
-                        }
-                    }
                     IosSeparator()
                     FormTextField(
                         label = stringResource(R.string.field_low_threshold),
@@ -256,34 +299,23 @@ fun AddEditScreen(
             SectionCard {
                 MenuRow(
                     label = stringResource(R.string.field_expiry),
-                    value = expiry?.let { formatDate(it, locale) } ?: stringResource(R.string.field_expiry_pick),
-                    onClick = {
-                        val initial = expiry ?: LocalDate.now()
-                        DatePickerDialog(
-                            context,
-                            { _, year, month, day -> expiry = LocalDate.of(year, month + 1, day) },
-                            initial.year,
-                            initial.monthValue - 1,
-                            initial.dayOfMonth,
-                        ).show()
-                    },
+                    value = expiry?.let { formatDate(it, locale) } ?: stringResource(R.string.expiry_none_short),
+                    onClick = { expirySheetOpen = true },
                 )
+                // What the date means, so a date is never just a date.
                 if (expiry != null) {
                     IosSeparator()
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .iosPressable { expiry = null }
-                            .heightIn(min = 44.dp)
-                            .padding(horizontal = SeparatorInset),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.field_expiry_clear),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
+                    Text(
+                        text = expiryMeaning(expiry!!, LocalDate.now()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(
+                            start = SeparatorInset,
+                            end = CardInset,
+                            top = 8.dp,
+                            bottom = 8.dp,
+                        ),
+                    )
                 }
             }
 
@@ -296,17 +328,6 @@ fun AddEditScreen(
                         ?: stringResource(R.string.field_location),
                     onClick = { locationMenuOpen = true },
                 )
-                DropdownMenu(expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false }) {
-                    locations.forEach { loc ->
-                        DropdownMenuItem(
-                            text = { Text(locationLabel(loc.key, loc.name) ?: "") },
-                            onClick = {
-                                locationId = loc.id
-                                locationMenuOpen = false
-                            },
-                        )
-                    }
-                }
             }
 
             IosSectionHeader(text = stringResource(R.string.field_category))
@@ -318,24 +339,6 @@ fun AddEditScreen(
                         ?: stringResource(R.string.category_none),
                     onClick = { categoryMenuOpen = true },
                 )
-                DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.category_none)) },
-                        onClick = {
-                            categoryId = null
-                            categoryMenuOpen = false
-                        },
-                    )
-                    categories.forEach { category ->
-                        DropdownMenuItem(
-                            text = { Text(categoryLabel(category.key, category.name) ?: "") },
-                            onClick = {
-                                categoryId = category.id
-                                categoryMenuOpen = false
-                            },
-                        )
-                    }
-                }
             }
 
             IosSectionHeader(text = stringResource(R.string.field_leftover))
@@ -371,8 +374,74 @@ fun AddEditScreen(
                     onValueChange = { notes = it },
                 )
             }
-            Spacer(Modifier.height(Spacing.xxl))
+            Spacer(Modifier.height(Spacing.xxl).navigationBarsPadding())
         }
+    }
+
+    // One interaction pattern for every choice: the app's own sheet, never a popup.
+    if (unitMenuOpen) {
+        IosActionSheet(
+            title = stringResource(R.string.field_unit),
+            options = MeasureUnit.entries.map { option ->
+                unitLabel(option) to {
+                    unit = option
+                    unitChosen = true
+                    unitMenuOpen = false
+                }
+            },
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { unitMenuOpen = false },
+            selectedIndex = unit?.let { MeasureUnit.entries.indexOf(it) },
+        )
+    }
+    if (locationMenuOpen) {
+        IosActionSheet(
+            title = stringResource(R.string.field_location),
+            options = locations.map { loc ->
+                (locationLabel(loc.key, loc.name) ?: "") to {
+                    locationId = loc.id
+                    locationChosen = true
+                    locationMenuOpen = false
+                }
+            },
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { locationMenuOpen = false },
+            selectedIndex = locations.indexOfFirst { it.id == locationId }.takeIf { it >= 0 },
+        )
+    }
+    if (categoryMenuOpen) {
+        IosActionSheet(
+            title = stringResource(R.string.field_category),
+            options = buildList {
+                add(stringResource(R.string.category_none) to {
+                    categoryId = null
+                    categoryChosen = true
+                    categoryMenuOpen = false
+                })
+                categories.forEach { category ->
+                    add((categoryLabel(category.key, category.name) ?: "") to {
+                        categoryId = category.id
+                        categoryChosen = true
+                        categoryMenuOpen = false
+                    })
+                }
+            },
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { categoryMenuOpen = false },
+            // "No category" is the first row, so a null category is index 0.
+            selectedIndex = categoryId?.let { id -> 1 + categories.indexOfFirst { it.id == id } } ?: 0,
+        )
+    }
+    if (expirySheetOpen) {
+        ExpirySheet(
+            selected = expiry,
+            today = LocalDate.now(),
+            onPick = { picked ->
+                expiry = picked
+                expirySheetOpen = false
+            },
+            onDismiss = { expirySheetOpen = false },
+        )
     }
 }
 

@@ -29,16 +29,21 @@ import com.eyadmkv.pantryloop.domain.MovementKind
 import com.eyadmkv.pantryloop.domain.MovementRecord
 import com.eyadmkv.pantryloop.domain.StockState
 import com.eyadmkv.pantryloop.domain.TrackingMode
+import com.eyadmkv.pantryloop.ui.components.AmountSheet
+import com.eyadmkv.pantryloop.ui.components.AmountSheetState
 import com.eyadmkv.pantryloop.ui.components.CardInset
 import com.eyadmkv.pantryloop.ui.components.IosActionSheet
 import com.eyadmkv.pantryloop.ui.components.IosAlert
 import com.eyadmkv.pantryloop.ui.components.IosChevron
 import com.eyadmkv.pantryloop.ui.components.IosSectionHeader
 import com.eyadmkv.pantryloop.ui.components.IosSeparator
+import com.eyadmkv.pantryloop.ui.components.ItemQuantityStepper
+import com.eyadmkv.pantryloop.ui.components.stepForUnit
 import com.eyadmkv.pantryloop.ui.components.RowTransitionScope
 import com.eyadmkv.pantryloop.ui.components.SectionCard
 import com.eyadmkv.pantryloop.ui.components.SeparatorInset
 import com.eyadmkv.pantryloop.ui.components.formatDate
+import com.eyadmkv.pantryloop.ui.components.ExpirySheet
 import com.eyadmkv.pantryloop.ui.components.iosPressable
 import com.eyadmkv.pantryloop.ui.components.iosTint
 import com.eyadmkv.pantryloop.ui.components.locationLabel
@@ -52,6 +57,21 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.offset
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * Item details in the iOS detail-screen pattern: a bar with back and edit, the
@@ -71,15 +91,29 @@ fun ItemDetailsScreen(
     onEdit: () -> Unit,
     onUsedUp: () -> Unit,
     onConsumeOne: () -> Unit,
+    onConsumeAmount: (Double) -> Unit = {},
+    onAdjustTo: (Double) -> Unit = {},
+    onRecordWaste: (Double) -> Unit = {},
+    /**
+     * False when this screen is a pane rather than a route. A pane has nowhere to
+     * go back to, because the list it came from is beside it, so it loses the back
+     * arrow and keeps everything that acts on the item.
+     */
+    showBack: Boolean = true,
     onDelete: () -> Unit,
     onAddToShopping: () -> Unit,
     onSetState: (StockState) -> Unit,
     onMove: (String?) -> Unit,
+    onSetExpiry: (LocalDate?) -> Unit = {},
     transition: RowTransitionScope? = null,
     modifier: Modifier = Modifier,
 ) {
     var confirmDelete by remember { mutableStateOf(false) }
     var moveOpen by remember { mutableStateOf(false) }
+    var consumeOpen by remember { mutableStateOf(false) }
+    var expiryOpen by remember { mutableStateOf(false) }
+    var adjustOpen by remember { mutableStateOf(false) }
+    var wasteOpen by remember { mutableStateOf(false) }
     val colors = LocalPantryColors.current
     val locale = currentLocale()
     val tint = iosTint()
@@ -95,12 +129,14 @@ fun ItemDetailsScreen(
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = tint,
-                )
+            if (showBack) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = tint,
+                    )
+                }
             }
             Spacer(Modifier.weight(1f))
             Text(
@@ -137,26 +173,22 @@ fun ItemDetailsScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.size(2.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = when (entry.trackingMode) {
-                                TrackingMode.QUANTITY -> entry.quantityLabel() ?: "0"
-                                TrackingMode.STOCK_STATE -> stockStateLabel(entry.stockState ?: StockState.PLENTY)
+                    if (entry.trackingMode == TrackingMode.QUANTITY) {
+                        // The value lives between the buttons: one control, not a
+                        // number with a pair of buttons parked beside it.
+                        ItemQuantityStepper(
+                            entry = entry,
+                            onMinus = onConsumeOne,
+                            onPlus = {
+                                onAdjustTo((entry.quantity ?: 0.0) + stepForUnit(entry.unit))
                             },
-                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                            color = if (entry.isOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                         )
-                        if (entry.trackingMode == TrackingMode.QUANTITY) {
-                            entry.unit?.let { unit ->
-                                Spacer(Modifier.size(4.dp))
-                                Text(
-                                    text = unitLabel(unit),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(bottom = 2.dp),
-                                )
-                            }
-                        }
+                    } else {
+                        Text(
+                            text = stockStateLabel(entry.stockState ?: StockState.PLENTY),
+                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
                     }
                 }
             }
@@ -171,6 +203,7 @@ fun ItemDetailsScreen(
                     IosSeparator()
                     DetailRow(
                         label = stringResource(R.string.details_expiry),
+                        onClick = { expiryOpen = true },
                         value = entry.expiryDate?.let { formatDate(it, locale) } ?: stringResource(R.string.expiry_none),
                         valueColor = when (status) {
                             com.eyadmkv.pantryloop.domain.ExpiryStatus.EXPIRED -> MaterialTheme.colorScheme.error
@@ -237,8 +270,18 @@ fun ItemDetailsScreen(
                     )
                     IosSeparator()
                     ActionRow(
-                        label = stringResource(R.string.details_consume_one),
-                        onClick = onConsumeOne,
+                        label = stringResource(R.string.consume_title),
+                        onClick = { consumeOpen = true },
+                    )
+                    IosSeparator()
+                    ActionRow(
+                        label = stringResource(R.string.adjust_title),
+                        onClick = { adjustOpen = true },
+                    )
+                    IosSeparator()
+                    ActionRow(
+                        label = stringResource(R.string.waste_title),
+                        onClick = { wasteOpen = true },
                     )
                     IosSeparator()
                     ActionRow(
@@ -314,6 +357,36 @@ fun ItemDetailsScreen(
         }
     }
 
+    if (wasteOpen) {
+        WasteAmountCard(
+            entry = entry,
+            onDismiss = { wasteOpen = false },
+            onConfirm = { amount ->
+                wasteOpen = false
+                onRecordWaste(amount)
+            },
+        )
+    }
+    if (adjustOpen) {
+        AdjustCountCard(
+            entry = entry,
+            onDismiss = { adjustOpen = false },
+            onConfirm = { amount ->
+                adjustOpen = false
+                onAdjustTo(amount)
+            },
+        )
+    }
+    if (consumeOpen) {
+        ConsumeAmountCard(
+            entry = entry,
+            onDismiss = { consumeOpen = false },
+            onConfirm = { amount ->
+                consumeOpen = false
+                onConsumeAmount(amount)
+            },
+        )
+    }
     if (moveOpen) {
         IosActionSheet(
             title = stringResource(R.string.details_move),
@@ -342,6 +415,18 @@ fun ItemDetailsScreen(
             destructive = true,
         )
     }
+
+    if (expiryOpen) {
+        ExpirySheet(
+            selected = entry.expiryDate,
+            today = today,
+            onPick = { picked ->
+                expiryOpen = false
+                onSetExpiry(picked)
+            },
+            onDismiss = { expiryOpen = false },
+        )
+    }
 }
 
 @Composable
@@ -350,10 +435,12 @@ private fun DetailRow(
     value: String,
     valueColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     statusGlyph: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.iosPressable(onClick) else Modifier)
             .heightIn(min = 44.dp)
             .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -476,4 +563,189 @@ private fun MovementRow(movement: MovementRecord) {
             )
         }
     }
+}
+
+/**
+ * Consume a typed amount. The amount is validated here before anything is written:
+ * too much is refused with the available number in the message, never clamped, so
+ * a mistyped 10 does not silently empty the shelf. The resulting quantity is shown
+ * while typing, which is the "review the result" step user-flows §4 asks for.
+ */
+@Composable
+fun ConsumeAmountCard(
+    entry: InventoryEntry,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            ConsumeAmountSheetContent(entry = entry, onDismiss = onDismiss, onConfirm = onConfirm)
+        }
+    }
+}
+
+/**
+ * The consume sheet: it rises from the bottom, sizes to its content, and swipes
+ * down to dismiss with a visible grabber. The bar carries Cancel on the leading
+ * side and Consume on the trailing side, the way a sheet does, not a card with
+ * text buttons in its corner.
+ */
+@Composable
+fun ConsumeAmountSheetContent(
+    entry: InventoryEntry,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
+) {
+    val unit = entry.unit?.let { unitLabel(it) } ?: ""
+    val available = entry.quantity ?: 0.0
+    AmountSheet(
+        title = stringResource(R.string.consume_title),
+        confirmLabel = stringResource(R.string.consume_confirm),
+        fieldLabel = stringResource(R.string.consume_amount_label),
+        unit = unit,
+        rule = { amount ->
+            when {
+                amount == null || amount <= 0.0 -> AmountSheetState(false, false, stringResource(R.string.consume_result, "${InventoryEntry.formatQuantity(available)} $unit"))
+                amount > available -> AmountSheetState(
+                    valid = false,
+                    error = true,
+                    helper = stringResource(R.string.consume_over, "${InventoryEntry.formatQuantity(available)} $unit"),
+                )
+                else -> AmountSheetState(
+                    valid = true,
+                    error = false,
+                    helper = stringResource(R.string.consume_result, "${InventoryEntry.formatQuantity(available - amount)} $unit"),
+                )
+            }
+        },
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+/** Adjust to a counted amount: the sheet says what the stock will become. */
+@Composable
+fun AdjustCountCard(
+    entry: InventoryEntry,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            AdjustCountSheetContent(entry = entry, onDismiss = onDismiss, onConfirm = onConfirm)
+        }
+    }
+}
+
+@Composable
+fun AdjustCountSheetContent(
+    entry: InventoryEntry,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
+) {
+    val unit = entry.unit?.let { unitLabel(it) } ?: ""
+    val current = entry.quantity ?: 0.0
+    AmountSheet(
+        title = stringResource(R.string.adjust_title),
+        confirmLabel = stringResource(R.string.adjust_save),
+        fieldLabel = stringResource(R.string.adjust_label),
+        unit = unit,
+        rule = { amount ->
+            when {
+                amount == null -> AmountSheetState(false, false, stringResource(R.string.adjust_invalid, "-"))
+                amount < 0.0 -> AmountSheetState(
+                    valid = false,
+                    error = true,
+                    helper = stringResource(R.string.adjust_invalid, InventoryEntry.formatQuantity(amount)),
+                )
+                else -> {
+                    val delta = amount - current
+                    val word = when {
+                        delta > 0.0 -> "+"
+                        delta < 0.0 -> "-"
+                        else -> ""
+                    }
+                    AmountSheetState(
+                        valid = true,
+                        error = false,
+                        helper = stringResource(
+                            R.string.adjust_result,
+                            word + InventoryEntry.formatQuantity(kotlin.math.abs(delta)) + " " + unit,
+                        ),
+                    )
+                }
+            }
+        },
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+/** Record stock as thrown away. Its own movement kind, never a consume in disguise. */
+@Composable
+fun WasteAmountCard(
+    entry: InventoryEntry,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            WasteAmountSheetContent(entry = entry, onDismiss = onDismiss, onConfirm = onConfirm)
+        }
+    }
+}
+
+@Composable
+fun WasteAmountSheetContent(
+    entry: InventoryEntry,
+    onDismiss: () -> Unit,
+    onConfirm: (Double) -> Unit,
+) {
+    val unit = entry.unit?.let { unitLabel(it) } ?: ""
+    val available = entry.quantity ?: 0.0
+    AmountSheet(
+        title = stringResource(R.string.waste_title),
+        confirmLabel = stringResource(R.string.waste_confirm),
+        fieldLabel = stringResource(R.string.waste_label),
+        unit = unit,
+        rule = { amount ->
+            when {
+                amount == null || amount <= 0.0 -> AmountSheetState(
+                    valid = false,
+                    error = true,
+                    helper = stringResource(R.string.waste_invalid),
+                )
+                amount > available -> AmountSheetState(
+                    valid = false,
+                    error = true,
+                    helper = stringResource(R.string.consume_over, "${InventoryEntry.formatQuantity(available)} $unit"),
+                )
+                else -> AmountSheetState(
+                    valid = true,
+                    error = false,
+                    helper = stringResource(R.string.waste_result, "${InventoryEntry.formatQuantity(available - amount)} $unit"),
+                )
+            }
+        },
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
 }

@@ -23,7 +23,8 @@ import com.eyadmkv.pantryloop.domain.Urgency
 import com.eyadmkv.pantryloop.domain.UrgencyTier
 import com.eyadmkv.pantryloop.ui.components.CardInset
 import com.eyadmkv.pantryloop.ui.components.IosChevron
-import com.eyadmkv.pantryloop.ui.components.IosLargeTitle
+import com.eyadmkv.pantryloop.ui.components.ScreenTitleRow
+import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
 import com.eyadmkv.pantryloop.ui.components.IosSectionHeader
 import com.eyadmkv.pantryloop.ui.components.IosSeparator
 import com.eyadmkv.pantryloop.ui.components.SectionCard
@@ -67,24 +68,20 @@ fun HomeScreen(
 
     LazyColumn(modifier = modifier.fillMaxSize()) {
         item {
-            IosLargeTitle(
-                title = stringResource(R.string.workspace_personal),
-                collapsedFraction = 0f,
+            // No workspace selector: there is one workspace and nobody chose it.
+            ScreenTitleRow(
+                title = stringResource(R.string.nav_home),
+                actionLabel = stringResource(R.string.action_add),
+                onAction = onAddItem,
                 modifier = Modifier.statusBarsPadding(),
-            ) {
-                IconButton(onClick = onAddItem) {
-                    Icon(
-                        Icons.Outlined.Add,
-                        contentDescription = stringResource(R.string.action_add_item),
-                        tint = iosTint(),
-                    )
-                }
-            }
+            )
+            // The fact the selector was sitting on, kept as a statement: this is
+            // the only place on Home that says where the data lives.
             Text(
                 text = stringResource(R.string.workspace_local_only),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = CardInset),
+                color = LocalPantryColors.current.label2,
+                modifier = Modifier.padding(start = CardInset, end = CardInset, top = 2.dp),
             )
         }
 
@@ -106,8 +103,22 @@ fun HomeScreen(
             }
         } else {
             item {
-                Text(
-                    text = stringResource(R.string.home_summary, expired, soon, out),
+                val segments = summarySegments(expired, soon, out)
+                // Digits passed as text, not as numbers: formatted as numbers, an
+                // Arabic locale renders them in Arabic-Indic digits, and this app
+                // shows Western digits in every language (DEC-030).
+                val parts = segments.map { (kind, count) ->
+                    stringResource(
+                        when (kind) {
+                            SummaryKind.EXPIRED -> R.string.home_summary_expired
+                            SummaryKind.SOON -> R.string.home_summary_soon
+                            SummaryKind.OUT -> R.string.home_summary_out
+                        },
+                        count.toString(),
+                    )
+                }
+                if (parts.isNotEmpty()) Text(
+                    text = parts.joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = CardInset, vertical = 10.dp),
@@ -154,9 +165,41 @@ fun HomeScreen(
                                 windowDays = prefs.windowDays,
                                 locale = locale,
                                 onClick = { onOpenItem(entry) },
-                                showChevron = true,
+                                // The whole row opens the item; a chevron saying so
+                                // is a second arrow pointing the same way.
+                                showChevron = false,
                             )
                             if (index < shown.lastIndex) IosSeparator()
+                        }
+                        // The header counts everything that needs attention, and the
+                        // card only has room for five. Silently dropping the rest
+                        // makes the number and the list disagree with nothing on
+                        // screen to say why, so the last row says how many are left
+                        // and opens the full list.
+                        if (attention.size > shown.size) {
+                            IosSeparator()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .iosPressable(onOpenInventory)
+                                    .padding(start = SeparatorInset, end = SeparatorInset),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        R.string.home_more_attention,
+                                        (attention.size - shown.size).toString(),
+                                    ),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    // Ink, not the accent: Home's one accent belongs to
+                                    // Add. This is a navigation row like the Shopping row
+                                    // below it, so it is drawn like one.
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IosChevron()
+                            }
                         }
                     }
                 }
@@ -196,3 +239,21 @@ fun HomeScreen(
         item { Spacer(Modifier.height(132.dp)) }
     }
 }
+
+/** Which counts the Home summary line can talk about. */
+internal enum class SummaryKind { EXPIRED, SOON, OUT }
+
+/**
+ * The parts of the summary that are true. A zero is not a fact worth a clause: it
+ * makes the line longer, it wraps at large text sizes, and it tells the reader
+ * nothing. An empty list means the line is not drawn at all.
+ */
+internal fun summarySegments(
+    expired: Int,
+    soon: Int,
+    out: Int,
+): List<Pair<SummaryKind, Int>> = listOf(
+    SummaryKind.EXPIRED to expired,
+    SummaryKind.SOON to soon,
+    SummaryKind.OUT to out,
+).filter { it.second > 0 }

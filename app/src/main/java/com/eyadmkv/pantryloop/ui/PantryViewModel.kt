@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eyadmkv.pantryloop.PantryApplication
+import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.data.AppLanguage
 import com.eyadmkv.pantryloop.data.AppTheme
 import com.eyadmkv.pantryloop.data.BackupCodec
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -56,6 +58,9 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
     val locations: StateFlow<List<StorageLocationEntity>> =
         repo.observeLocations().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val workspaces: StateFlow<List<com.eyadmkv.pantryloop.data.WorkspaceEntity>> =
+        repo.observeWorkspaces().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val categories: StateFlow<List<CategoryEntity>> =
         repo.observeCategories().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -77,6 +82,21 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
             val onList = items.filter { !it.isChecked }.map { it.name.trim().lowercase() }.toSet()
             ShoppingGenerator.needs(foodList).filter { it.name.trim().lowercase() !in onList }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * True once the first inventory read has come back. The screens use it to
+     * show skeleton rows only while a read is genuinely in flight; there is no
+     * timer and no minimum display time, so a fast local read shows nothing.
+     */
+    private val _loaded = MutableStateFlow(false)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repo.observeInventory().first()
+            _loaded.value = true
+        }
+    }
 
     private val _message = MutableStateFlow<UiMessage?>(null)
     val message: StateFlow<UiMessage?> = _message.asStateFlow()
@@ -153,18 +173,41 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /** Set or clear an item's expiry from the item screen, without a trip through Edit. */
+    fun setExpiry(entry: InventoryEntry, date: LocalDate?) {
+        viewModelScope.launch {
+            repo.editItem(
+                lotId = entry.lotId,
+                name = entry.name,
+                quantity = entry.quantity,
+                unit = entry.unit,
+                stockState = entry.stockState,
+                expiryDate = date,
+                locationId = entry.locationId,
+                notes = entry.notes,
+                categoryId = entry.categoryId,
+            )
+            scheduleReminder(entry.lotId, entry.name, date)
+        }
+    }
+
     fun markUsedUp(entry: InventoryEntry) {
         val previousQuantity = entry.quantity
         val previousState = entry.stockState
         viewModelScope.launch {
-            repo.markUsedUp(entry.lotId)
+            val movementId = repo.markUsedUp(entry.lotId)
             _message.value = UiMessage(
                 text = getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.marked_used_up, entry.name),
                 undoLabel = getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.undo),
                 undo = {
                     viewModelScope.launch {
                         if (entry.trackingMode == TrackingMode.QUANTITY && previousQuantity != null) {
-                            repo.setQuantityDirect(entry.lotId, previousQuantity)
+                            repo.adjustTo(
+                                lotId = entry.lotId,
+                                newQuantity = previousQuantity,
+                                note = "undo used up",
+                                reversesMovementId = movementId,
+                            )
                         } else if (previousState != null) {
                             repo.setStockState(entry.lotId, previousState)
                         }
@@ -189,6 +232,26 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * One press of the row stepper. A negative step consumes, a positive step adds
+     * stock; both are recorded as movements, never as a silent overwrite.
+     */
+    fun stepQuantity(entry: InventoryEntry, delta: Double) {
+        viewModelScope.launch {
+            if (entry.trackingMode != TrackingMode.QUANTITY) return@launch
+            if (delta < 0) {
+                repo.consume(entry.lotId, -delta)
+            } else {
+                repo.addStock(entry.lotId, delta)
+            }
+        }
+    }
+
+    /** Consume a typed amount. The screen validates first; this is the write. */
+    fun consumeAmount(entry: InventoryEntry, amount: Double) {
+        viewModelScope.launch { repo.consumeExact(entry.lotId, amount) }
+    }
+
     fun setStockState(entry: InventoryEntry, state: StockState) {
         viewModelScope.launch { repo.setStockState(entry.lotId, state) }
     }
@@ -204,9 +267,56 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteLot(entry: InventoryEntry) {
         viewModelScope.launch {
-            repo.deleteLot(entry.lotId)
+            val movementId = repo.deleteLot(entry.lotId)
             ExpiryReminders.cancel(getApplication(), entry.lotId)
-            _message.value = UiMessage(getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.deleted_item, entry.name))
+            _message.value = UiMessage(
+                text = getApplication<Application>().getString(
+                    com.eyadmkv.pantryloop.R.string.deleted_item,
+                    entry.name,
+                ),
+                undoLabel = getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.undo),
+                undo = {
+                    viewModelScope.launch {
+                        repo.restoreLot(entry.lotId, movementId)
+                        _message.value = UiMessage(
+                            getApplication<Application>().getString(
+                                com.eyadmkv.pantryloop.R.string.restored_item,
+                                entry.name,
+                            ),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun recordWaste(entry: InventoryEntry, amount: Double) {
+        viewModelScope.launch {
+            val ok = repo.recordWaste(entry.lotId, amount)
+            val app = getApplication<Application>()
+            _message.value = UiMessage(
+                text = app.getString(
+                    if (ok) com.eyadmkv.pantryloop.R.string.waste_recorded else com.eyadmkv.pantryloop.R.string.consume_over,
+                    if (ok) {
+                        InventoryEntry.formatQuantity(amount) + " " + (entry.unit?.code ?: "")
+                    } else {
+                        InventoryEntry.formatQuantity(entry.quantity ?: 0.0) + " " + (entry.unit?.code ?: "")
+                    },
+                ),
+            )
+        }
+    }
+
+    /** Set the stock to a counted amount. Returns false when the count is refused. */
+    fun adjustTo(entry: InventoryEntry, newQuantity: Double) {
+        viewModelScope.launch {
+            val ok = repo.adjustTo(entry.lotId, newQuantity)
+            _message.value = UiMessage(
+                getApplication<Application>().getString(
+                    if (ok) com.eyadmkv.pantryloop.R.string.adjusted_to else com.eyadmkv.pantryloop.R.string.adjust_invalid,
+                    InventoryEntry.formatQuantity(newQuantity),
+                ),
+            )
         }
     }
 
@@ -272,12 +382,56 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch { repo.toggleChecked(item.id) }
     }
 
-    fun removeShoppingItem(item: ShoppingItem) {
-        viewModelScope.launch { repo.removeShoppingItem(item.id) }
+    /** Editing a list entry. No confirmation toast: the row itself is the confirmation. */
+    fun editShoppingItem(item: ShoppingItem, name: String, quantity: Double?, unit: MeasureUnit?) {
+        viewModelScope.launch {
+            repo.editShoppingItem(item.id, name, quantity, unit)
+        }
     }
 
+    fun removeShoppingItem(item: ShoppingItem) {
+        viewModelScope.launch {
+            if (!repo.removeShoppingItem(item.id)) return@launch
+            val app = getApplication<Application>()
+            _message.value = UiMessage(
+                text = app.getString(com.eyadmkv.pantryloop.R.string.removed_from_list, item.name),
+                undoLabel = app.getString(com.eyadmkv.pantryloop.R.string.undo),
+                undo = {
+                    viewModelScope.launch {
+                        repo.restoreShoppingItem(item.id)
+                        _message.value = UiMessage(
+                            app.getString(com.eyadmkv.pantryloop.R.string.restored_item, item.name),
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    /**
+     * Clear purchased, with a way back. The items are soft-deleted, so undo puts
+     * the same rows back rather than making the reader re-add them by hand.
+     */
     fun clearChecked() {
-        viewModelScope.launch { repo.clearChecked(_selectedListId.value) }
+        val app = getApplication<Application>()
+        val listId = _selectedListId.value
+        viewModelScope.launch {
+            val ids = repo.clearChecked(listId)
+            if (ids.isEmpty()) return@launch
+            _message.value = UiMessage(
+                text = app.resources.getQuantityString(
+                    com.eyadmkv.pantryloop.R.plurals.shopping_cleared,
+                    ids.size,
+                    ids.size,
+                ),
+                undoLabel = app.getString(com.eyadmkv.pantryloop.R.string.undo),
+                undo = {
+                    viewModelScope.launch {
+                        ids.forEach { repo.restoreShoppingItem(it) }
+                    }
+                },
+            )
+        }
     }
 
     fun convertToInventory(item: ShoppingItem, locationId: String?) {
@@ -294,6 +448,11 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
     fun setLanguage(language: AppLanguage) = viewModelScope.launch { prefsStore.setLanguage(language) }
     fun setTheme(theme: AppTheme) = viewModelScope.launch { prefsStore.setTheme(theme) }
     fun setWindowDays(days: Int) = viewModelScope.launch { prefsStore.setWindowDays(days) }
+
+    /** Turning this off silences the gate and the notice: no request is made at all. */
+    fun setCheckForUpdates(enabled: Boolean) {
+        viewModelScope.launch { prefsStore.setCheckForUpdates(enabled) }
+    }
 
     fun setReminders(enabled: Boolean) {
         viewModelScope.launch {
@@ -345,13 +504,101 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
             _scanState.value = when (val result = off.lookup(barcode)) {
                 is OffResult.Found -> ScanUiState.Found(result.product.name, result.product.brand, barcode)
                 OffResult.NotFound -> ScanUiState.NotFound(barcode)
-                is OffResult.Failed -> ScanUiState.Error(barcode)
+                is OffResult.Failed -> if (result.reason == "offline") {
+                    ScanUiState.Offline(barcode)
+                } else {
+                    ScanUiState.Error(barcode)
+                }
             }
         }
     }
 
     fun resetScan() {
         _scanState.value = ScanUiState.Idle
+    }
+
+    // ---------- places and categories the person defines ----------
+
+    /** A new place. A blank or duplicate name comes back as false so the sheet can say so. */
+    fun createPlace(name: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val id = repo.createLocation(name)
+            if (id != null) {
+                _message.value = UiMessage(
+                    getApplication<Application>().getString(R.string.manage_added, name.trim()),
+                )
+            }
+            onResult(id != null)
+        }
+    }
+
+    fun renamePlace(id: String, name: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = repo.renameLocation(id, name)
+            if (ok) {
+                _message.value = UiMessage(
+                    getApplication<Application>().getString(R.string.manage_renamed, name.trim()),
+                )
+            }
+            onResult(ok)
+        }
+    }
+
+    /**
+     * Archiving takes the place away and leaves its lots where they are, with no
+     * place. The undo brings the place back; the lots it unfiled stay unfiled,
+     * because guessing where they were is worse than asking.
+     */
+    fun archivePlace(id: String, label: String, itemCount: Int) {
+        viewModelScope.launch {
+            if (!repo.archiveLocation(id)) return@launch
+            val app = getApplication<Application>()
+            val text = if (itemCount == 0) {
+                app.getString(R.string.place_archived_empty, label)
+            } else {
+                app.resources.getQuantityString(R.plurals.place_archived, itemCount, label, itemCount)
+            }
+            _message.value = UiMessage(
+                text = text,
+                undoLabel = getApplication<Application>().getString(R.string.undo),
+                undo = { viewModelScope.launch { repo.restoreLocation(id) } },
+            )
+        }
+    }
+
+    fun createCategory(name: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val id = repo.createCategory(name)
+            if (id != null) {
+                _message.value = UiMessage(
+                    getApplication<Application>().getString(R.string.manage_added, name.trim()),
+                )
+            }
+            onResult(id != null)
+        }
+    }
+
+    fun renameCategory(id: String, name: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = repo.renameCategory(id, name)
+            if (ok) {
+                _message.value = UiMessage(
+                    getApplication<Application>().getString(R.string.manage_renamed, name.trim()),
+                )
+            }
+            onResult(ok)
+        }
+    }
+
+    fun archiveCategory(id: String, label: String, itemCount: Int) {
+        viewModelScope.launch {
+            if (!repo.archiveCategory(id)) return@launch
+            _message.value = UiMessage(
+                text = getApplication<Application>().getString(R.string.category_archived, label),
+                undoLabel = getApplication<Application>().getString(R.string.undo),
+                undo = { viewModelScope.launch { repo.restoreCategory(id) } },
+            )
+        }
     }
 }
 
@@ -361,4 +608,7 @@ sealed interface ScanUiState {
     data class Found(val name: String, val brand: String?, val barcode: String) : ScanUiState
     data class NotFound(val barcode: String) : ScanUiState
     data class Error(val barcode: String) : ScanUiState
+
+    /** No connection: nothing is broken, the lookup just needs the internet. */
+    data class Offline(val barcode: String) : ScanUiState
 }

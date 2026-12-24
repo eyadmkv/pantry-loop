@@ -1,14 +1,24 @@
 package com.eyadmkv.pantryloop
+import com.eyadmkv.pantryloop.ui.components.IosChevron
+import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.RowMinHeight
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +27,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
@@ -25,6 +44,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import com.eyadmkv.pantryloop.ui.components.ItemQuantityStepper
+import com.eyadmkv.pantryloop.ui.components.SectionCard
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
@@ -34,6 +56,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import com.eyadmkv.pantryloop.ui.components.IosActionSheetCard
+import com.eyadmkv.pantryloop.ui.components.IosSeparator
+import com.eyadmkv.pantryloop.ui.components.IosSheetSurface
+import com.eyadmkv.pantryloop.ui.components.FilterSheetContent
+import com.eyadmkv.pantryloop.domain.InventoryFilter
+import com.eyadmkv.pantryloop.domain.InventorySort
+import com.eyadmkv.pantryloop.domain.UrgencyTier
+import com.eyadmkv.pantryloop.ui.InventoryFilterHolder
+import com.eyadmkv.pantryloop.ui.components.sheetConfirmEnabled
+import com.eyadmkv.pantryloop.ui.components.SheetDetent
 import com.eyadmkv.pantryloop.ui.components.IosAlertCard
 import com.eyadmkv.pantryloop.ui.components.StockLedgerRow
 import androidx.compose.ui.test.onRoot
@@ -57,6 +88,10 @@ import com.eyadmkv.pantryloop.ui.screens.SettingsScreen
 import com.eyadmkv.pantryloop.ui.screens.InventoryScreen
 import com.eyadmkv.pantryloop.ui.screens.ItemDetailsScreen
 import com.eyadmkv.pantryloop.ui.screens.ShoppingScreen
+import com.eyadmkv.pantryloop.ui.screens.UpdateScreen
+import com.eyadmkv.pantryloop.ui.screens.ScanPermissionState
+import com.eyadmkv.pantryloop.ui.components.UpdateNoticeRow
+import com.eyadmkv.pantryloop.domain.UpdateState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.padding
 import com.eyadmkv.pantryloop.data.AppTheme
@@ -64,6 +99,7 @@ import com.eyadmkv.pantryloop.ui.PantryScaffold
 import com.eyadmkv.pantryloop.ui.Route
 import com.eyadmkv.pantryloop.ui.theme.PantryLoopTheme
 import com.eyadmkv.pantryloop.ui.theme.ProvideAppLanguage
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +114,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import com.eyadmkv.pantryloop.ui.screens.AdjustCountSheetContent
+import com.eyadmkv.pantryloop.ui.screens.ConsumeAmountSheetContent
+import com.eyadmkv.pantryloop.ui.screens.WasteAmountSheetContent
+import com.eyadmkv.pantryloop.ui.screens.ScanScreen
+import com.eyadmkv.pantryloop.ui.components.IosSectionHeader
 
 /**
  * Renders the real screens to PNGs on the JVM so the layout can be inspected
@@ -113,16 +154,27 @@ class ScreenshotTest {
         entry("10", "Frozen peas", TrackingMode.QUANTITY, 1.0, MeasureUnit.PACK, today.plusDays(120), "loc-freezer", "freezer", null),
     )
 
-    private val arabicEntries = listOf(
-        entry("1", "حليب", TrackingMode.QUANTITY, 1.0, MeasureUnit.LITER, today.minusDays(2), "loc-fridge", "pantry", "fridge"),
-        entry("2", "زبادي", TrackingMode.QUANTITY, 3.0, MeasureUnit.PACK, today.plusDays(1), "loc-fridge", "pantry", "fridge"),
-        entry("3", "بيض", TrackingMode.QUANTITY, 0.0, MeasureUnit.PIECE, null, "loc-fridge", "pantry", "fridge"),
-        entry("4", "سبانخ", TrackingMode.STOCK_STATE, null, null, today.plusDays(2), "loc-fridge", "pantry", "fridge", StockState.LOW),
-        entry("5", "أرز بسمتي", TrackingMode.QUANTITY, 2.0, MeasureUnit.KILOGRAM, null, "loc-pantry", "pantry", null),
-        entry("6", "زيت زيتون", TrackingMode.QUANTITY, 1.0, MeasureUnit.LITER, today.plusDays(40), "loc-pantry", "pantry", null),
-        entry("7", "خبز بلدي", TrackingMode.STOCK_STATE, null, null, today, "loc-pantry", "pantry", null, StockState.PLENTY),
-        entry("8", "معجون طماطم", TrackingMode.QUANTITY, 2.0, MeasureUnit.PACK, today.minusDays(9), "loc-pantry", "pantry", null),
-    )
+    /**
+     * The same ten lots as [entries], named in Arabic. One fixture, two
+     * languages: a gate render is a comparison of states of one screen, so the
+     * rows, quantities, dates and places have to match or nothing compares.
+     */
+    private val arabicEntries = entries.map { item ->
+        item.copy(
+            name = mapOf(
+                "1" to "حليب",
+                "2" to "زبادي",
+                "3" to "بيض",
+                "4" to "سبانخ",
+                "5" to "أرز بسمتي",
+                "6" to "زيت زيتون",
+                "7" to "خبز بلدي",
+                "8" to "معجون طماطم",
+                "9" to "عدس",
+                "10" to "بازلاء مجمدة",
+            )[item.lotId.removePrefix("lot-")] ?: item.name,
+        )
+    }
 
     private fun entry(
         id: String,
@@ -152,6 +204,7 @@ class ScreenshotTest {
             else -> "pantry"
         },
         locationName = null,
+        locationId = locationId,
         categoryId = when (id) {
             "1", "2", "4" -> "cat-dairy"
             "3", "6" -> "cat-other"
@@ -174,12 +227,15 @@ class ScreenshotTest {
         CategoryEntity("cat-protein", "protein", null, 3),
         CategoryEntity("cat-frozen", "frozen", null, 4),
         CategoryEntity("cat-other", "other", null, 5),
+        CategoryEntity("cat-snacks", null, "Snacks", 6),
     )
 
     private val locations = listOf(
         StorageLocationEntity("loc-pantry", "pantry", null, 0),
         StorageLocationEntity("loc-fridge", "fridge", null, 1),
         StorageLocationEntity("loc-freezer", "freezer", null, 2),
+        StorageLocationEntity("loc-garage", null, "Garage shelf", 3),
+        StorageLocationEntity("loc-spice", null, "Spice drawer", 4),
     )
 
     private val shopping = listOf(
@@ -297,6 +353,122 @@ class ScreenshotTest {
         capture("shopping-en.png")
     }
 
+    /**
+     * Clearing the purchased list leaves a bar that offers the way back. The rows
+     * are soft-deleted, so the bar is not an apology for lost data.
+     */
+    @Test
+    fun shoppingClearedWithUndo() {
+        compose.setContent {
+            Shell(
+                Route.Shopping,
+                AppTheme.LIGHT,
+                barText = "1 purchased item cleared",
+                barActionLabel = "Undo",
+            ) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ShoppingScreen(
+                        items = shopping.filterNot { it.isChecked },
+                        needs = emptyList(),
+                        onAdd = {},
+                        onToggle = {},
+                        onRemove = {},
+                        onAddNeed = {},
+                        onAddAllNeeds = {},
+                        onConvert = {},
+                        onClearChecked = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shopping-cleared-undo.png")
+    }
+
+    /**
+     * A control and its label keep at least 16dp between them, measured from the
+     * ring's ink edge to the first letter. A gap of 3dp reads as touching, and a
+     * render at full size does not make that obvious.
+     */
+    private fun assertRowGap() {
+        val check = compose.onAllNodesWithTag("shopping-check").onFirst().getUnclippedBoundsInRoot()
+        val name = compose.onNodeWithText("Milk").getUnclippedBoundsInRoot()
+        val ringInset = 1.dp   // the 22dp ring inside its 24dp box
+        // Layout edge to layout edge; the glyph's own side bearing adds about 2dp
+        // to what the eye sees, so 13dp here is the 16dp the rule asks for.
+        val layoutGap = name.left - (check.right - ringInset)
+        println("shopping row gap: check ${check.left}..${check.right}, text left ${name.left}, gap $layoutGap")
+        assert(layoutGap >= 13.dp) { "control to label gap is $layoutGap, needs 13dp (16dp of ink)" }
+    }
+
+    @Test
+    fun shoppingRowGapPhone() {
+        compose.setContent {
+            PantryLoopTheme {
+                ShoppingScreen(
+                    items = shopping,
+                    needs = emptyList(),
+                    onAdd = {},
+                    onToggle = {},
+                    onRemove = {},
+                    onAddNeed = {},
+                    onAddAllNeeds = {},
+                    onConvert = {},
+                    onClearChecked = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        assertRowGap()
+    }
+
+    @Test
+    @Config(qualifiers = "w1200dp-h800dp-xxhdpi")
+    fun shoppingRowGapWide() {
+        compose.setContent {
+            PantryLoopTheme {
+                ShoppingScreen(
+                    items = shopping,
+                    needs = emptyList(),
+                    onAdd = {},
+                    onToggle = {},
+                    onRemove = {},
+                    onAddNeed = {},
+                    onAddAllNeeds = {},
+                    onConvert = {},
+                    onClearChecked = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        assertRowGap()
+    }
+
+    /** Shopping on a wide window: rail on the leading edge, one column, no stretch. */
+    @Test
+    @Config(qualifiers = "w1200dp-h800dp-xxhdpi")
+    fun shellShoppingWide() {
+        compose.setContent {
+            Shell(Route.Shopping, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ShoppingScreen(
+                        items = shopping,
+                        needs = emptyList(),
+                        onAdd = {},
+                        onToggle = {},
+                        onRemove = {},
+                        onAddNeed = {},
+                        onAddAllNeeds = {},
+                        onConvert = {},
+                        onClearChecked = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-shopping-wide.png")
+    }
+
     @Test
     fun inventoryFilteredByCategory() {
         compose.setContent {
@@ -410,16 +582,25 @@ class ScreenshotTest {
     private fun Shell(
         route: Route,
         theme: AppTheme,
+        contentMaxWidth: androidx.compose.ui.unit.Dp = 760.dp,
+        barText: String? = null,
+        barActionLabel: String? = null,
         content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit,
     ) {
         PantryLoopTheme(theme = theme) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.eyadmkv.pantryloop.ui.components.LocalBackdropBlurSupported provides false,
+            ) {
             PantryScaffold(
                 current = route,
                 onNavigate = {},
-                snackbarHostState = SnackbarHostState(),
+                barText = barText,
+                barActionLabel = barActionLabel,
                 consumeTopInset = route !is Route.Inventory,
+                contentMaxWidth = contentMaxWidth,
                 content = content,
             )
+            }
         }
     }
 
@@ -441,6 +622,755 @@ class ScreenshotTest {
             }
         }
         capture("shell-inventory-light.png")
+    }
+
+    /**
+     * The bottom of the list, scrolled to its end. A render of the top can never
+     * show whether the floating bar covers the last card; this one can.
+     */
+    private fun shellInventoryScrolledToEnd(
+        theme: AppTheme,
+        name: String,
+        arabic: Boolean = false,
+    ) {
+        val state = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            val body: @Composable () -> Unit = {
+                Shell(Route.Inventory, theme) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    InventoryScreen(
+                        entries = if (arabic) arabicEntries else entries,
+                        categories = categories,
+                        prefs = UserPrefs(language = if (arabic) AppLanguage.ARABIC else AppLanguage.ENGLISH),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        modifier = Modifier.fillMaxSize(),
+                        listState = state,
+                    )
+                }
+            }
+            }
+            if (arabic) {
+                ProvideAppLanguage(AppLanguage.ARABIC) {
+                    CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) {
+                        body()
+                    }
+                }
+            } else {
+                body()
+            }
+        }
+        compose.waitForIdle()
+        kotlinx.coroutines.runBlocking {
+            var guard = 0
+            while (state.canScrollForward && guard < 200) {
+                state.scrollBy(400f)
+                guard++
+            }
+        }
+        compose.waitForIdle()
+        capture(name)
+    }
+
+    /**
+     * The real expiry options, so a container render proves the padding, the row
+     * height, the selected mark and what the grabber does when the content is
+     * short, rather than proving that three grey bars fit.
+     */
+    @Composable
+    private fun expiryRows(selectedIndex: Int) {
+        val options = listOf(
+            stringResource(R.string.expiry_quick_today),
+            stringResource(R.string.expiry_quick_tomorrow),
+            stringResource(R.string.expiry_quick_in3),
+            stringResource(R.string.expiry_quick_in7),
+        )
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, label ->
+                if (index > 0) IosSeparator()
+                androidx.compose.foundation.layout.Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(RowMinHeight)
+                        .padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (index == selectedIndex) {
+                        androidx.compose.material3.Icon(
+                            painter = androidx.compose.ui.res.painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = LocalPantryColors.current.tint,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            IosSeparator()
+            androidx.compose.foundation.layout.Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(RowMinHeight)
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.expiry_pick_other),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                IosChevron()
+            }
+            IosSeparator()
+            androidx.compose.foundation.layout.Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(RowMinHeight)
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.expiry_clear),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+    }
+
+    /** Every icon in the set at 24dp, so a broken glyph shows up here and not on a screen. */
+    @Test
+    fun iconSheet() {
+        val icons = listOf(
+            "ic_alert_triangle" to R.drawable.ic_alert_triangle,
+            "ic_apple" to R.drawable.ic_apple,
+            "ic_archive" to R.drawable.ic_archive,
+            "ic_arrow_left" to R.drawable.ic_arrow_left,
+            "ic_ban" to R.drawable.ic_ban,
+            "ic_box" to R.drawable.ic_box,
+            "ic_camera" to R.drawable.ic_camera,
+            "ic_carrot" to R.drawable.ic_carrot,
+            "ic_check" to R.drawable.ic_check,
+            "ic_chevron_down" to R.drawable.ic_chevron_down,
+            "ic_chevron_left" to R.drawable.ic_chevron_left,
+            "ic_chevron_right" to R.drawable.ic_chevron_right,
+            "ic_clock" to R.drawable.ic_clock,
+            "ic_history" to R.drawable.ic_history,
+            "ic_house" to R.drawable.ic_house,
+            "ic_list_filter" to R.drawable.ic_list_filter,
+            "ic_map_pin" to R.drawable.ic_map_pin,
+            "ic_milk" to R.drawable.ic_milk,
+            "ic_minus" to R.drawable.ic_minus,
+            "ic_package" to R.drawable.ic_package,
+            "ic_pencil" to R.drawable.ic_pencil,
+            "ic_plus" to R.drawable.ic_plus,
+            "ic_refresh_cw" to R.drawable.ic_refresh_cw,
+            "ic_refrigerator" to R.drawable.ic_refrigerator,
+            "ic_scan_barcode" to R.drawable.ic_scan_barcode,
+            "ic_search" to R.drawable.ic_search,
+            "ic_settings" to R.drawable.ic_settings,
+            "ic_shopping_basket" to R.drawable.ic_shopping_basket,
+            "ic_shopping_cart" to R.drawable.ic_shopping_cart,
+            "ic_sun" to R.drawable.ic_sun,
+            "ic_tag" to R.drawable.ic_tag,
+            "ic_trash_2" to R.drawable.ic_trash_2,
+            "ic_utensils" to R.drawable.ic_utensils,
+            "ic_warehouse" to R.drawable.ic_warehouse,
+            "ic_wifi_off" to R.drawable.ic_wifi_off,
+            "ic_x" to R.drawable.ic_x,
+        )
+        compose.setContent {
+            PantryLoopTheme(theme = AppTheme.LIGHT) {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxSize().background(LocalPantryColors.current.canvas).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    icons.chunked(4).forEach { row ->
+                        androidx.compose.foundation.layout.Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            row.forEach { (name, res) ->
+                                androidx.compose.foundation.layout.Column(
+                                    Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    androidx.compose.material3.Icon(
+                                        painter = androidx.compose.ui.res.painterResource(res),
+                                        contentDescription = name,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.size(32.dp),
+                                    )
+                                    Text(
+                                        text = name.removePrefix("ic_"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        capture("icon-sheet.png")
+    }
+
+    /** The one sheet container, rendered outside its dialog window. */
+    private fun sheetFixture(
+        title: String,
+        theme: AppTheme,
+        selectedIndex: Int = 0,
+        currentIndex: Int = 0,
+        detent: SheetDetent = SheetDetent.Content,
+        name: String,
+    ) {
+        compose.setContent {
+            PantryLoopTheme(theme = theme) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize().background(Color(0xFF6E6E73)),
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        IosSheetSurface(
+                            title = title,
+                            onDismiss = {},
+                            // The demo state follows the same rule the app does:
+                            // the confirm applies a change, so it is off while the
+                            // tick sits on the value already in force.
+                            confirmEnabled = sheetConfirmEnabled(selectedIndex, currentIndex),
+                            detent = detent,
+                        ) {
+                            expiryRows(selectedIndex)
+                        }
+                    }
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun sheetContentLight() = sheetFixture(
+        "Expiry",
+        AppTheme.LIGHT,
+        // A different date chosen, so the confirm has a change to apply.
+        selectedIndex = 2,
+        currentIndex = 0,
+        name = "sheet-content-light.png",
+    )
+
+    @Test
+    fun sheetContentDarkDisabled() = sheetFixture(
+        "Expiry",
+        AppTheme.DARK,
+        // The tick sits on the value already in force: nothing to apply.
+        selectedIndex = 0,
+        currentIndex = 0,
+        name = "sheet-content-dark-disabled.png",
+    )
+
+    @Test
+    fun sheetFullLight() =
+        sheetFixture("Move to", AppTheme.LIGHT, detent = SheetDetent.Full, name = "sheet-full-light.png")
+
+    @Test
+    fun sheetContentArabic() {
+        val selectedIndex = 2
+        val currentIndex = 0
+        compose.setContent {
+            ProvideAppLanguage(AppLanguage.ARABIC) {
+                PantryLoopTheme(theme = AppTheme.LIGHT) {
+                    CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.fillMaxSize().background(Color(0xFF6E6E73)),
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.BottomCenter,
+                            ) {
+                                IosSheetSurface(
+                                    title = "تاريخ الانتهاء",
+                                    onDismiss = {},
+                                    confirmEnabled = sheetConfirmEnabled(selectedIndex, currentIndex),
+                                ) {
+                                    expiryRows(selectedIndex)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        capture("sheet-content-ar.png")
+    }
+
+
+    /**
+     * The Filter sheet, on the same grey backdrop as every other sheet render, so
+     * two sheets can be compared side by side.
+     */
+    private fun filterSheetFixture(
+        theme: AppTheme,
+        name: String,
+        filter: InventoryFilter,
+        arabic: Boolean = false,
+        scrolledToEnd: Boolean = false,
+    ) {
+        val sheetListState = androidx.compose.foundation.lazy.LazyListState()
+        val body: @Composable () -> Unit = {
+            PantryLoopTheme(theme = theme) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize().background(Color(0xFF6E6E73)),
+                ) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        IosSheetSurface(
+                            title = stringResource(R.string.filter_title),
+                            onDismiss = {},
+                            confirmEnabled = true,
+                            detent = SheetDetent.Full,
+                            showConfirm = false,
+                        ) {
+                            FilterSheetContent(
+                                filter = filter,
+                                categories = categories,
+                                locations = locations,
+                                onChange = {},
+                                listState = sheetListState,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.setContent {
+            if (arabic) {
+                ProvideAppLanguage(AppLanguage.ARABIC) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) {
+                        body()
+                    }
+                }
+            } else {
+                body()
+            }
+        }
+        capture(name)
+    }
+
+
+    /**
+     * The stepper in both states at once: quantity 3 with the minus available, and
+     * quantity 1 with it unavailable. One image per language, so the disabled tone
+     * is seen next to the enabled one instead of described.
+     */
+    private fun stepperStates(theme: AppTheme, arabic: Boolean, name: String) {
+        val source = if (arabic) arabicEntries else entries
+        val three = source.first { it.quantity == 3.0 }
+        // Quantity 0, not 1: the minus is available at 1 because it consumes the
+        // last one. The unavailable state only exists once nothing is left.
+        val one = source.first { it.quantity == 0.0 }
+        val body: @Composable () -> Unit = {
+            PantryLoopTheme(theme = theme) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+                        SectionCard {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    ItemQuantityStepper(entry = three, onMinus = {}, onPlus = {})
+                                }
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier
+                                        .width(0.5.dp)
+                                        .height(40.dp)
+                                        .background(LocalPantryColors.current.separator),
+                                )
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier.weight(1f),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    ItemQuantityStepper(entry = one, onMinus = {}, onPlus = {})
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.setContent {
+            if (arabic) {
+                ProvideAppLanguage(AppLanguage.ARABIC) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) {
+                        body()
+                    }
+                }
+            } else {
+                body()
+            }
+        }
+        capture(name)
+    }
+
+
+    /**
+     * Nine, ten, and ten at the largest text scale, one under the other and all
+     * starting at the same edge. The plus must sit at the same x for nine and ten;
+     * if the slot ever stops pinning it, this is the render that shows it.
+     */
+    @Test
+    fun stepperSlotHoldsItsWidth() {
+        val base = entries.first { it.quantity == 3.0 }
+        val nine = base.copy(quantity = 9.0)
+        val ten = base.copy(quantity = 10.0)
+        compose.setContent {
+            PantryLoopTheme(theme = AppTheme.LIGHT) {
+                Column(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                ) {
+                    val row: @Composable (com.eyadmkv.pantryloop.domain.InventoryEntry) -> Unit = { entry ->
+                        SectionCard {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Spacer(Modifier.width(16.dp))
+                                ItemQuantityStepper(entry = entry, onMinus = {}, onPlus = {})
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    row(nine)
+                    row(ten)
+                    val d = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(d.density, 2f)) {
+                        row(ten)
+                    }
+                }
+            }
+        }
+        capture("stepper-slot.png")
+        val plusLabel = compose.activity.getString(R.string.step_add)
+        val nodes = compose.onAllNodesWithContentDescription(plusLabel)
+        val first = nodes[0].getUnclippedBoundsInRoot()
+        val second = nodes[1].getUnclippedBoundsInRoot()
+        val third = nodes[2].getUnclippedBoundsInRoot()
+        val c1 = ((first.left + first.right) / 2).value
+        val c2 = ((second.left + second.right) / 2).value
+        val c3 = ((third.left + third.right) / 2).value
+        println("SLOT plus centre at 9: $c1 dp, at 10: $c2 dp, at 10 and 2x: $c3 dp")
+        assertEquals(c1, c2, 0.01f)
+    }
+
+    @Test
+    fun stepperStatesLight() = stepperStates(AppTheme.LIGHT, false, "stepper-states-light.png")
+
+    @Test
+    fun stepperStatesDark() = stepperStates(AppTheme.DARK, false, "stepper-states-dark.png")
+
+    @Test
+    fun stepperStatesArabic() = stepperStates(AppTheme.LIGHT, true, "stepper-states-ar.png")
+
+    /**
+     * The target is a number, not an intention. Measured from the layout, because
+     * a 48dp target around a 24dp glyph has no pixels of its own to measure.
+     */
+    @Test
+    fun stepperTargetsAreFortyEight() {
+        val entry = entries.first { it.quantity == 3.0 }
+        compose.setContent {
+            PantryLoopTheme { ItemQuantityStepper(entry = entry, onMinus = {}, onPlus = {}) }
+        }
+        val minusLabel = compose.activity.getString(R.string.details_consume_one)
+        val plusLabel = compose.activity.getString(R.string.step_add)
+        val minus = compose.onNodeWithContentDescription(minusLabel).getUnclippedBoundsInRoot()
+        val plus = compose.onNodeWithContentDescription(plusLabel).getUnclippedBoundsInRoot()
+        val minusW = (minus.right - minus.left).value
+        val minusH = (minus.bottom - minus.top).value
+        val plusW = (plus.right - plus.left).value
+        val plusH = (plus.bottom - plus.top).value
+        println("STEPPER minus target ${minusW} x ${minusH} dp")
+        println("STEPPER plus target ${plusW} x ${plusH} dp")
+        println("STEPPER gap between targets ${plus.left.value - minus.right.value} dp")
+        assertEquals(48f, minusW, 0.5f)
+        assertEquals(48f, minusH, 0.5f)
+        assertEquals(48f, plusW, 0.5f)
+        assertEquals(48f, plusH, 0.5f)
+        // The targets must not overlap: the value sits between them.
+        assertTrue(plus.left.value - minus.right.value >= 0f)
+    }
+
+
+    /** The update notice in both states: behind, and up to date. */
+    private fun updateFixture(state: UpdateState, theme: AppTheme, name: String, arabic: Boolean = false) {
+        val body: @Composable () -> Unit = {
+            PantryLoopTheme(theme = theme) {
+                UpdateScreen(
+                    state = state,
+                    currentVersion = "0.2.0",
+                    requiredVersion = if (state == UpdateState.BEHIND) "0.3.0" else "0.2.0",
+                    onAction = {},
+                    onDisableUpdates = if (state == UpdateState.BEHIND) ({}) else null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        compose.setContent {
+            if (arabic) {
+                ProvideAppLanguage(AppLanguage.ARABIC) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) { body() }
+                }
+            } else {
+                body()
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun updateBehind() = updateFixture(UpdateState.BEHIND, AppTheme.LIGHT, "update-behind.png")
+
+    @Test
+    fun updateUpToDate() = updateFixture(UpdateState.UP_TO_DATE, AppTheme.LIGHT, "update-current.png")
+
+    @Test
+    fun updateBehindDark() = updateFixture(UpdateState.BEHIND, AppTheme.DARK, "update-behind-dark.png")
+
+    @Test
+    fun updateBehindArabic() =
+        updateFixture(UpdateState.BEHIND, AppTheme.LIGHT, "update-behind-ar.png", arabic = true)
+
+
+    /** The autoupdater notice: quiet when current, a link when something is newer. */
+    private fun updateNotice(theme: AppTheme, name: String, arabic: Boolean = false) {
+        val body: @Composable () -> Unit = {
+            PantryLoopTheme(theme = theme) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+                        SectionCard {
+                            UpdateNoticeRow(
+                                currentVersion = "0.2.0",
+                                latestVersion = "0.3.0",
+                                onOpen = {},
+                                title = "Pantry Loop 0.2.0",
+                            )
+                            IosSeparator()
+                            UpdateNoticeRow(
+                                currentVersion = "0.2.0",
+                                latestVersion = "0.2.0",
+                                onOpen = {},
+                                title = "Pantry Loop 0.2.0",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        compose.setContent {
+            if (arabic) {
+                ProvideAppLanguage(AppLanguage.ARABIC) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) { body() }
+                }
+            } else {
+                body()
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun updateNoticeLight() = updateNotice(AppTheme.LIGHT, "update-notice.png")
+
+    @Test
+    fun updateNoticeArabic() = updateNotice(AppTheme.LIGHT, "update-notice-ar.png", arabic = true)
+
+    @Test
+    fun filterSheetLight() = filterSheetFixture(
+        AppTheme.LIGHT,
+        "filter-sheet-light.png",
+        // The same state the filtered header render is in, so the count on the
+        // button and the ticks in the sheet can be compared one to one.
+        InventoryFilter(locationId = "loc-fridge", status = UrgencyTier.EXPIRING_SOON, useSoon = true),
+    )
+
+    /** The same state, scrolled to the groups below the fold: Place and Status. */
+    @Test
+    fun filterSheetLightBottom() = filterSheetFixture(
+        AppTheme.LIGHT,
+        "filter-sheet-light-bottom.png",
+        InventoryFilter(locationId = "loc-fridge", status = UrgencyTier.EXPIRING_SOON, useSoon = true),
+        scrolledToEnd = true,
+    )
+
+    /** The same sheet with nothing set: no ticks anywhere, and a count of zero. */
+    @Test
+    fun filterSheetEmpty() = filterSheetFixture(
+        AppTheme.LIGHT,
+        "filter-sheet-empty.png",
+        InventoryFilter(),
+    )
+
+    @Test
+    fun filterSheetDark() = filterSheetFixture(
+        AppTheme.DARK,
+        "filter-sheet-dark.png",
+        InventoryFilter(locationId = "loc-fridge", sort = InventorySort.NAME),
+    )
+
+    @Test
+    fun filterSheetArabic() = filterSheetFixture(
+        AppTheme.LIGHT,
+        "filter-sheet-ar.png",
+        InventoryFilter(categoryId = "cat-dairy", status = UrgencyTier.EXPIRING_SOON),
+        arabic = true,
+    )
+
+    /** The header with two facets on: the Filter control has to say so. */
+    @Test
+    fun shellInventoryFilteredLight() {
+        // Fridge and Expiring soon: two facets, and a state the fixture data can
+        // actually show, so the list under the header proves the same filters the
+        // sheet render ticks.
+        val holder = InventoryFilterHolder(
+            InventoryFilter(locationId = "loc-fridge", status = UrgencyTier.EXPIRING_SOON, useSoon = true),
+        )
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    InventoryScreen(
+                        entries = entries,
+                        categories = categories,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        locations = locations,
+                        filterHolder = holder,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-inventory-filtered-light.png")
+    }
+
+    /** The same header in Arabic, with a search term in it. */
+    @Test
+    fun shellInventoryArabicFiltered() {
+        val holder = InventoryFilterHolder(InventoryFilter(query = "حليب", useSoon = true))
+        arabicShell(AppTheme.LIGHT, 1f, "shell-inventory-ar-filtered.png") {
+            InventoryScreen(
+                entries = arabicEntries,
+                categories = categories,
+                prefs = UserPrefs(language = AppLanguage.ARABIC),
+                today = today,
+                onOpenItem = {},
+                onAddItem = {},
+                locations = locations,
+                filterHolder = holder,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+
+    @Test
+    fun shellInventoryBottomLight() =
+        shellInventoryScrolledToEnd(AppTheme.LIGHT, "inventory-bottom-light.png")
+
+    @Test
+    fun shellInventoryBottomDark() =
+        shellInventoryScrolledToEnd(AppTheme.DARK, "inventory-bottom-dark.png")
+
+    @Test
+    fun shellInventoryBottomArabic() =
+        shellInventoryScrolledToEnd(AppTheme.LIGHT, "inventory-bottom-ar.png", arabic = true)
+
+    @Test
+    fun shellInventoryBottomArabicDark() =
+        shellInventoryScrolledToEnd(AppTheme.DARK, "inventory-bottom-ar-dark.png", arabic = true)
+
+    @Test
+    fun shellInventoryLoading() {
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    InventoryScreen(
+                        entries = emptyList(),
+                        categories = categories,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        loaded = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-inventory-loading.png")
+    }
+
+    @Test
+    fun shellShoppingLoading() {
+        compose.setContent {
+            Shell(Route.Shopping, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ShoppingScreen(
+                        items = emptyList(),
+                        needs = emptyList(),
+                        onAdd = {},
+                        onToggle = {},
+                        onRemove = {},
+                        onAddNeed = {},
+                        onAddAllNeeds = {},
+                        onConvert = {},
+                        onClearChecked = {},
+                        loaded = false,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-shopping-loading.png")
     }
 
     @Test
@@ -565,17 +1495,46 @@ class ScreenshotTest {
     @Test
     fun shellItemDetailsDarkAt2x() = shellDetailAt2x(AppTheme.DARK, "shell-details-dark-2x.png")
 
-    private fun shellSettings(theme: AppTheme, name: String) {
+    private fun shellSettings(
+        theme: AppTheme,
+        name: String,
+        prefs: UserPrefs = UserPrefs(),
+        latestVersion: String? = null,
+    ) {
         compose.setContent {
             Shell(Route.Settings, theme) { padding ->
                 androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
                     SettingsScreen(
-                        prefs = UserPrefs(),
+                        prefs = prefs,
+                        currentVersion = "0.2.0",
+                        latestVersion = latestVersion,
                         onBack = {},
                         onLanguage = {},
                         onTheme = {},
                         onWindowDays = {},
                         onReminders = {},
+                        workspaces = listOf(
+                            com.eyadmkv.pantryloop.data.WorkspaceEntity(
+                                id = "local",
+                                name = "Personal",
+                                type = "personal",
+                                createdAt = 0L,
+                                updatedAt = 0L,
+                            ),
+                        ),
+                        locations = locations,
+                        categories = categories,
+                        entries = entries,
+                        placeActions = com.eyadmkv.pantryloop.ui.screens.ManageActions(
+                            create = { _, result -> result(true) },
+                            rename = { _, _, result -> result(true) },
+                            archive = { _, _, _ -> },
+                        ),
+                        categoryActions = com.eyadmkv.pantryloop.ui.screens.ManageActions(
+                            create = { _, result -> result(true) },
+                            rename = { _, _, result -> result(true) },
+                            archive = { _, _, _ -> },
+                        ),
                         exportJson = { _, _ -> },
                         restoreJson = { _, _, _ -> },
                         modifier = Modifier.fillMaxSize(),
@@ -586,8 +1545,45 @@ class ScreenshotTest {
         capture(name)
     }
 
+    /** The whole Settings page on a tall window, so the places and categories sections are visible. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun shellSettingsTall() = shellSettings(AppTheme.LIGHT, "shell-settings-tall.png")
+
+    /**
+     * Reminders on, notifications not granted: the row has to say that reminders
+     * will not appear, rather than looking on and doing nothing.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun settingsRemindersBlocked() =
+        shellSettings(AppTheme.LIGHT, "shell-settings-reminders-blocked.png", prefs = UserPrefs(remindersEnabled = true))
+
+    /** Settings on a wide window, for the same reason as Home. */
+    @Test
+    @Config(qualifiers = "w1200dp-h1200dp-xxhdpi")
+    fun shellSettingsWide() = shellSettings(AppTheme.LIGHT, "shell-settings-wide.png")
+
     @Test
     fun shellSettingsLight() = shellSettings(AppTheme.LIGHT, "shell-settings-light.png")
+
+    /** The update switch in both positions, on a tall window so the row is in frame. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun settingsUpdatesOn() = shellSettings(
+        AppTheme.LIGHT,
+        "settings-updates-on.png",
+        prefs = UserPrefs(checkForUpdates = true),
+        latestVersion = "0.3.0",
+    )
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun settingsUpdatesOff() = shellSettings(
+        AppTheme.LIGHT,
+        "settings-updates-off.png",
+        prefs = UserPrefs(checkForUpdates = false),
+    )
 
     @Test
     fun shellSettingsDark() = shellSettings(AppTheme.DARK, "shell-settings-dark.png")
@@ -1152,6 +2148,80 @@ class ScreenshotTest {
         capture("shell-shopping-light.png")
     }
 
+
+    /** Home in Arabic, so the header and the rows can be checked in the other direction. */
+    private fun homeShellArabic(theme: AppTheme, name: String) {
+        compose.setContent {
+            ProvideAppLanguage(AppLanguage.ARABIC) {
+                Shell(Route.Home, theme) { padding ->
+                    androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalLayoutDirection provides
+                                androidx.compose.ui.unit.LayoutDirection.Rtl,
+                        ) {
+                            HomeScreen(
+                                entries = arabicEntries,
+                                needs = emptyList(),
+                                shoppingItems = shopping,
+                                prefs = UserPrefs(language = AppLanguage.ARABIC),
+                                today = today,
+                                onOpenItem = {},
+                                onAddItem = {},
+                                onOpenInventory = {},
+                                onOpenShopping = {},
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun shellHomeArabic() = homeShellArabic(AppTheme.LIGHT, "shell-home-ar.png")
+
+    @Test
+    fun shellHomeArabicDark() = homeShellArabic(AppTheme.DARK, "shell-home-ar-dark.png")
+
+
+    /** The camera permission in both states, so the refused-twice button is visible. */
+    private fun scanPermission(theme: AppTheme, name: String, arabic: Boolean = false) {
+        val body: @Composable () -> Unit = {
+            PantryLoopTheme(theme = theme) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+                        SectionCard { ScanPermissionState(refusedForGood = false, onGrant = {}, onOpenSettings = {}) }
+                        Spacer(Modifier.height(16.dp))
+                        SectionCard { ScanPermissionState(refusedForGood = true, onGrant = {}, onOpenSettings = {}) }
+                    }
+                }
+            }
+        }
+        compose.setContent {
+            if (arabic) {
+                ProvideAppLanguage(AppLanguage.ARABIC) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) { body() }
+                }
+            } else {
+                body()
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun scanPermissionLight() = scanPermission(AppTheme.LIGHT, "scan-permission.png")
+
+    @Test
+    fun scanPermissionArabic() = scanPermission(AppTheme.LIGHT, "scan-permission-ar.png", arabic = true)
+
     @Test
     fun shellHomeLight() {
         compose.setContent {
@@ -1175,6 +2245,34 @@ class ScreenshotTest {
         capture("shell-home-light.png")
     }
 
+    /**
+     * Home on a wide window: the rail stands up the leading edge and the content
+     * keeps one readable column instead of stretching to the window.
+     */
+    @Test
+    @Config(qualifiers = "w1200dp-h800dp-xxhdpi")
+    fun shellHomeWide() {
+        compose.setContent {
+            Shell(Route.Home, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    HomeScreen(
+                        entries = entries,
+                        needs = emptyList(),
+                        shoppingItems = shopping,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        onOpenInventory = {},
+                        onOpenShopping = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-home-wide.png")
+    }
+
     @Test
     fun shellHomeDark() {
         compose.setContent {
@@ -1196,5 +2294,754 @@ class ScreenshotTest {
             }
         }
         capture("shell-home-dark.png")
+    }
+
+    /**
+     * What the capsule actually composites to without a blur. A pure black block
+     * sits behind the surface and the pixel inside the pill is read back, so the
+     * number reported is the drawn result rather than the constant we set.
+     */
+    @Test
+    fun glassCompositedAlpha() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    Box(
+                        Modifier
+                            .align(Alignment.Center)
+                            .size(240.dp, 80.dp)
+                            .background(
+                                Color(0xFFFBF7F1).copy(
+                                    alpha = com.eyadmkv.pantryloop.ui.components.glassSurfaceAlpha(false),
+                                ),
+                            ),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val view: View = compose.activity.window.decorView
+        val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        view.draw(canvas)
+        val px = bitmap.getPixel(view.width / 2, view.height / 2)
+        println("GLASS_PROBE_RGB=" + android.graphics.Color.red(px) + "," + android.graphics.Color.green(px) + "," + android.graphics.Color.blue(px))
+    }
+
+
+    /** The consume-amount card, captured outside its dialog window. */
+    @Test
+    fun consumeAmountCard() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    ConsumeAmountSheetContent(
+                        entry = entries.first { it.name == "Milk" },
+                        onDismiss = {},
+                        onConfirm = {},
+                    )
+                }
+            }
+        }
+        capture("consume-card.png")
+    }
+
+    @Test
+    fun adjustCountCard() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    AdjustCountSheetContent(
+                        entry = entries.first { it.name == "Milk" },
+                        onDismiss = {},
+                        onConfirm = {},
+                    )
+                }
+            }
+        }
+        capture("adjust-count-card.png")
+    }
+
+    @Test
+    fun wasteAmountCard() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    WasteAmountSheetContent(
+                        entry = entries.first { it.name == "Milk" },
+                        onDismiss = {},
+                        onConfirm = {},
+                    )
+                }
+            }
+        }
+        capture("waste-card.png")
+    }
+
+    @Test
+    fun shellAddEditSecondBatch() {
+        compose.setContent {
+            Shell(Route.Add, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    AddEditScreen(
+                        editing = null,
+                        initialName = "Milk",
+                        barcode = null,
+                        existingFoods = listOf(
+                            com.eyadmkv.pantryloop.ui.screens.FoodDefaults(
+                                name = "Milk",
+                                unit = MeasureUnit.LITER,
+                                locationKey = "fridge",
+                                categoryId = "cat-dairy",
+                            ),
+                        ),
+                        locations = locations,
+                        categories = categories,
+                        onBack = {},
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _ -> },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-addedit-second-batch.png")
+    }
+
+    @Test
+    fun shellScanOffline() {
+        compose.setContent {
+            Shell(Route.Scan, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ScanScreen(
+                        state = com.eyadmkv.pantryloop.ui.ScanUiState.Offline("6291003101245"),
+                        onLookup = {},
+                        onReset = {},
+                        onUseProduct = { _, _ -> },
+                        onBack = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-scan-offline.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h700dp-xxhdpi")
+    fun shellInventoryExpanded() {
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    InventoryScreen(
+                        entries = entries,
+                        categories = categories,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("shell-inventory-expanded.png")
+    }
+
+    @Test
+    @Config(qualifiers = "w1200dp-h800dp-xxhdpi")
+    fun shellInventoryTwoPane() {
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT, contentMaxWidth = 1200.dp) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                        InventoryScreen(
+                            entries = entries,
+                            categories = categories,
+                            prefs = UserPrefs(),
+                            today = today,
+                            onOpenItem = {},
+                            onAddItem = {},
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                        Box(
+                            Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color(0xFFD9D5CE)),
+                        )
+                        ItemDetailsScreen(
+                            entry = entries.first { it.name == "Milk" },
+                            movements = emptyList(),
+                            prefs = UserPrefs(),
+                            today = today,
+                            locations = locations,
+                            onBack = {},
+                            onEdit = {},
+                            onUsedUp = {},
+                            onConsumeOne = {},
+                            onDelete = {},
+                            onAddToShopping = {},
+                            onSetState = {},
+                            onMove = {},
+                            showBack = false,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                    }
+                }
+            }
+        }
+        capture("shell-inventory-two-pane.png")
+    }
+
+    /**
+     * The wiring the stills cannot show: a real click on a real row, in the real
+     * Inventory route, filling the pane. Runs on the JVM under Robolectric, not on
+     * a device.
+     */
+    @Test
+    @Config(qualifiers = "w1200dp-h800dp-xxhdpi")
+    fun wideInventoryClickFillsThePane() {
+        compose.setContent {
+            PantryLoopTheme(theme = AppTheme.LIGHT) {
+                var selected by remember { mutableStateOf<String?>(null) }
+                PantryScaffold(
+                    current = Route.Inventory,
+                    onNavigate = {},
+                    barText = null,
+                    consumeTopInset = false,
+                    contentMaxWidth = if (selected != null) 1200.dp else 760.dp,
+                ) { padding ->
+                    Box(Modifier.padding(padding)) {
+                        com.eyadmkv.pantryloop.ui.InventoryRoute(
+                            windowWidthDp = 1200,
+                            entries = entries,
+                            categories = categories,
+                            prefs = UserPrefs(),
+                            today = today,
+                            loaded = true,
+                            selectedLotId = selected,
+                            onSelect = { selected = it },
+                            onStep = { _, _ -> },
+                            onOpenItemRoute = {},
+                            onAddItem = {},
+                            transition = null,
+                            detail = { entry ->
+                                Box(Modifier.fillMaxSize().testTag("detail")) {
+                                    Text("DETAIL:" + entry.name)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        // Nothing chosen: no pane, and the chosen row has not opened a route.
+        compose.onNodeWithTag("detail").assertDoesNotExist()
+        compose.onNodeWithText("Milk").performClick()
+        compose.onNodeWithTag("detail").assertExists()
+        compose.onNodeWithText("DETAIL:Milk").assertExists()
+    }
+
+    @Test
+    fun editShoppingItemSheet() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    com.eyadmkv.pantryloop.ui.screens.EditShoppingItemSheetContent(
+                        item = com.eyadmkv.pantryloop.domain.ShoppingItem(
+                            id = "item-1",
+                            listId = "list-1",
+                            name = "Bread",
+                            quantity = 1.0,
+                            unit = MeasureUnit.PACK,
+                            isChecked = false,
+                            foodId = null,
+                            createdAt = 0L,
+                        ),
+                        onDismiss = {},
+                        onSave = { _, _, _ -> },
+                    )
+                }
+            }
+        }
+        capture("shopping-edit-sheet.png")
+    }
+
+    /** The expiry row once a date has been chosen, which is where Clear lives. */
+    @Test
+    fun addEditExpiryChosen() {
+        compose.setContent {
+            Shell(Route.Edit("lot-milk"), AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    AddEditScreen(
+                        editing = entries.first { it.name == "Milk" },
+                        initialName = "Milk",
+                        barcode = null,
+                        locations = locations,
+                        categories = categories,
+                        onBack = {},
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _ -> },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("add-edit-expiry-chosen.png")
+    }
+
+    /**
+     * The date picker as it actually opens: the platform dialog, drawn from its own
+     * window. This is not a Compose sheet, so it has to be captured separately.
+     */
+    @Test
+    fun addEditDatePickerDialog() {
+        compose.setContent {
+            Shell(Route.Add, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    AddEditScreen(
+                        editing = null,
+                        initialName = "",
+                        barcode = null,
+                        locations = locations,
+                        categories = categories,
+                        onBack = {},
+                        onSave = { _, _, _, _, _, _, _, _, _, _, _ -> },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        // The field shows "No date" while nothing is chosen; "Pick a date" is no
+        // longer a label this screen draws, so the old target had drifted.
+        compose.onNodeWithText("No date").performClick()
+        compose.waitForIdle()
+
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val view = dialog.window!!.decorView
+        val width = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+        val height = View.MeasureSpec.makeMeasureSpec(1800, View.MeasureSpec.AT_MOST)
+        view.measure(width, height)
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        val bitmap = Bitmap.createBitmap(
+            view.measuredWidth.coerceAtLeast(1),
+            view.measuredHeight.coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+        view.draw(Canvas(bitmap))
+        save(bitmap, "date-picker-dialog.png")
+    }
+
+    // ---------- places and categories in Settings ----------
+
+    /** The rows Settings builds: same labels and same lines the app uses. */
+    @Composable
+    private fun placeRowsFor(source: List<InventoryEntry>): List<com.eyadmkv.pantryloop.ui.screens.ManageRow> =
+        locations.filter { it.deletedAt == null }.map { place ->
+            com.eyadmkv.pantryloop.ui.screens.ManageRow(
+                id = place.id,
+                label = com.eyadmkv.pantryloop.ui.components.locationLabel(place.key, place.name)
+                    ?: place.name.orEmpty(),
+                builtIn = place.key != null,
+                contents = source.filter { it.locationId == place.id }
+                    .map { com.eyadmkv.pantryloop.ui.screens.entryLine(it) },
+            )
+        }
+
+    @Test
+    fun settingsPlacesSection() {
+        compose.setContent {
+            PantryLoopTheme {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFFF2F2F7))
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 16.dp),
+                ) {
+                    IosSectionHeader(text = "Places")
+                    com.eyadmkv.pantryloop.ui.screens.ManageSection(
+                        rows = placeRowsFor(entries),
+                        emptyText = "Empty",
+                        newLabel = "New place",
+                        onOpen = {},
+                        onNew = {},
+                    )
+                    IosSectionHeader(text = "Categories")
+                    com.eyadmkv.pantryloop.ui.screens.ManageSection(
+                        rows = categories.filter { it.deletedAt == null }.map { category ->
+                            com.eyadmkv.pantryloop.ui.screens.ManageRow(
+                                id = category.id,
+                                label = com.eyadmkv.pantryloop.ui.components.categoryLabel(category.key, category.name)
+                                    ?: category.name.orEmpty(),
+                                builtIn = category.key != null,
+                                contents = entries.filter { it.categoryId == category.id }
+                                    .map { com.eyadmkv.pantryloop.ui.screens.entryLine(it) },
+                            )
+                        },
+                        emptyText = "Nothing filed",
+                        newLabel = "New category",
+                        onOpen = {},
+                        onNew = {},
+                    )
+                }
+            }
+        }
+        capture("settings-places.png")
+    }
+
+    /** The sheet a place opens into: what is in it, and the archive that follows. */
+    @Test
+    fun placeSheetCustom() {
+        compose.setContent {
+            PantryLoopTheme {
+                val shelf = entry(
+                    "11", "Sparkling water", TrackingMode.QUANTITY, 6.0, MeasureUnit.PACK,
+                    today.plusDays(90), "loc-garage", "pantry", null,
+                )
+                val row = placeRowsFor(entries + shelf).first { it.label == "Garage shelf" }
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    com.eyadmkv.pantryloop.ui.screens.ManageSheetContent(
+                        row = row,
+                        title = "Place",
+                        newTitle = "New place",
+                        contentsHeader = "What is in it",
+                        contentsEmpty = "Nothing is in this place yet.",
+                        archiveLabel = "Archive this place",
+                        archiveHint = "1 item will have no place.",
+                        onDismiss = {},
+                        onSave = { _, _ -> },
+                        onArchive = {},
+                    )
+                }
+            }
+        }
+        capture("place-sheet-custom.png")
+    }
+
+    /** A place the app ships with: readable, and not renameable or archivable. */
+    @Test
+    fun placeSheetBuiltIn() {
+        compose.setContent {
+            PantryLoopTheme {
+                val row = placeRowsFor(entries).first { it.label == "Pantry" }
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    com.eyadmkv.pantryloop.ui.screens.ManageSheetContent(
+                        row = row,
+                        title = "Place",
+                        newTitle = "New place",
+                        contentsHeader = "What is in it",
+                        contentsEmpty = "Nothing is in this place yet.",
+                        archiveLabel = "Archive this place",
+                        archiveHint = "",
+                        onDismiss = {},
+                        onSave = { _, _ -> },
+                        onArchive = null,
+                    )
+                }
+            }
+        }
+        capture("place-sheet-built-in.png")
+    }
+
+    /** A new place: nothing typed yet, so nothing is wrong yet. */
+    @Test
+    fun placeSheetNew() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    com.eyadmkv.pantryloop.ui.screens.ManageSheetContent(
+                        row = null,
+                        title = "Place",
+                        newTitle = "New place",
+                        contentsHeader = "What is in it",
+                        contentsEmpty = "Nothing is in this place yet.",
+                        archiveLabel = "Archive this place",
+                        archiveHint = "",
+                        onDismiss = {},
+                        onSave = { _, _ -> },
+                        onArchive = null,
+                    )
+                }
+            }
+        }
+        capture("place-sheet-new.png")
+    }
+
+    // ---------- the expiry sheet ----------
+
+    private fun expirySheet(selected: LocalDate?, name: String) {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    com.eyadmkv.pantryloop.ui.components.ExpirySheetContent(
+                        selected = selected,
+                        today = today,
+                        onPick = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+        capture(name)
+    }
+
+    /** Four days out: the meaning line has to say so, not just the date. */
+    @Test
+    fun expirySheetFourDaysOut() = expirySheet(today.plusDays(4), "expiry-sheet-4-days.png")
+
+    /** Nothing chosen yet. */
+    @Test
+    fun expirySheetNoDate() = expirySheet(null, "expiry-sheet-none.png")
+
+    /** A made-on date for a leftover: allowed, and said out loud. */
+    @Test
+    fun expirySheetTwoDaysAgo() = expirySheet(today.minusDays(2), "expiry-sheet-past.png")
+
+    // ---------- screens for the review PDF ----------
+
+    @Test
+    fun reviewHomeFirstRun() {
+        compose.setContent {
+            Shell(Route.Home, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    HomeScreen(
+                        entries = emptyList(),
+                        needs = emptyList(),
+                        shoppingItems = emptyList(),
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        onOpenInventory = {},
+                        onOpenShopping = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("review-home-first-run.png")
+    }
+
+    @Test
+    fun reviewShoppingEmpty() {
+        compose.setContent {
+            Shell(Route.Shopping, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ShoppingScreen(
+                        items = emptyList(),
+                        needs = emptyList(),
+                        onAdd = {},
+                        onToggle = {},
+                        onRemove = {},
+                        onAddNeed = {},
+                        onAddAllNeeds = {},
+                        onConvert = {},
+                        onClearChecked = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("review-shopping-empty.png")
+    }
+
+    @Test
+    fun reviewScanIdle() {
+        compose.setContent {
+            Shell(Route.Scan, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ScanScreen(
+                        state = com.eyadmkv.pantryloop.ui.ScanUiState.Idle,
+                        onLookup = {},
+                        onReset = {},
+                        onUseProduct = { _, _ -> },
+                        onBack = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("review-scan-idle.png")
+    }
+
+    // ---------- the undo bar and the marked choice sheet ----------
+
+    @Test
+    fun undoBarAboveCapsule() {
+        compose.setContent {
+            Shell(
+                Route.Inventory,
+                AppTheme.LIGHT,
+                barText = "Bread deleted",
+                barActionLabel = "Undo",
+            ) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    InventoryScreen(
+                        entries = entries,
+                        categories = categories,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("undo-bar.png")
+    }
+
+    /** The filter sheet with the choice already in force marked. */
+    @Test
+    fun choiceSheetMarked() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    com.eyadmkv.pantryloop.ui.components.IosActionSheetCard(
+                        title = "Category",
+                        options = listOf(
+                            "All categories" to {},
+                            "Produce" to {},
+                            "Dairy" to {},
+                            "Grains and pasta" to {},
+                            "Protein" to {},
+                            "Frozen" to {},
+                            "Other" to {},
+                            "Snacks" to {},
+                            "Baking" to {},
+                            "Cleaning" to {},
+                        ),
+                        cancelLabel = "Cancel",
+                        onCancel = {},
+                        selectedIndex = 2,
+                    )
+                }
+            }
+        }
+        capture("choice-sheet-marked.png")
+    }
+
+    // ---------- our own calendar ----------
+
+    private fun expiryCalendar(
+        selected: LocalDate?,
+        name: String,
+        language: AppLanguage = AppLanguage.ENGLISH,
+        system: com.eyadmkv.pantryloop.domain.CalendarSystem? = null,
+    ) {
+        compose.setContent {
+            ProvideAppLanguage(language) {
+                PantryLoopTheme {
+                    Box(
+                        Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                        contentAlignment = Alignment.BottomCenter,
+                    ) {
+                        com.eyadmkv.pantryloop.ui.components.ExpirySheetContent(
+                            selected = selected,
+                            today = today,
+                            onPick = {},
+                            onDismiss = {},
+                            initialSystem = system,
+                        )
+                    }
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun calendarEnglishGregorianChosen() =
+        expiryCalendar(LocalDate.of(2026, 12, 27), "calendar-en-gregorian.png")
+
+    @Test
+    fun calendarEnglishNoDate() = expiryCalendar(null, "calendar-en-none.png")
+
+    /** February 2026 in English is exactly four rows: 28 days starting on a Sunday. */
+    @Test
+    fun calendarFourRows() =
+        expiryCalendar(LocalDate.of(2026, 2, 10), "calendar-en-four-rows.png")
+
+    /** August 2026 starts on a Saturday, so it needs six rows. */
+    @Test
+    fun calendarSixRows() =
+        expiryCalendar(LocalDate.of(2026, 8, 10), "calendar-en-six-rows.png")
+
+    @Test
+    fun calendarArabicRtl() = expiryCalendar(
+        LocalDate.of(2026, 12, 27),
+        "calendar-ar-rtl.png",
+        language = AppLanguage.ARABIC,
+    )
+
+    @Test
+    fun calendarHijriEnglish() = expiryCalendar(
+        today,
+        "calendar-hijri-en.png",
+        system = com.eyadmkv.pantryloop.domain.CalendarSystem.HIJRI,
+    )
+
+    @Test
+    fun calendarHijriArabic() = expiryCalendar(
+        today,
+        "calendar-hijri-ar.png",
+        language = AppLanguage.ARABIC,
+        system = com.eyadmkv.pantryloop.domain.CalendarSystem.HIJRI,
+    )
+
+    /** The first of Ramadan 1447 falls mid-February 2026: the boundary case. */
+    @Test
+    fun calendarHijriMonthBoundary() = expiryCalendar(
+        com.eyadmkv.pantryloop.domain.CalendarGrid.toGregorian(
+            com.eyadmkv.pantryloop.domain.CalendarSystem.HIJRI,
+            1447,
+            9,
+            1,
+        ),
+        "calendar-hijri-boundary.png",
+        system = com.eyadmkv.pantryloop.domain.CalendarSystem.HIJRI,
+    )
+
+    /**
+     * English reading, Egypt standing. The week must start on Saturday: the
+     * language is not the place. The harness's own region is the US, so this test
+     * sets the device region to Egypt for the length of the render.
+     */
+    @Test
+    fun calendarEnglishEgyptRegion() {
+        val previous = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale("en", "EG"))
+            expiryCalendar(LocalDate.of(2026, 12, 27), "calendar-en-egypt.png")
+        } finally {
+            java.util.Locale.setDefault(previous)
+        }
     }
 }

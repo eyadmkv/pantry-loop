@@ -50,7 +50,13 @@ class OpenFoodFactsClient(
                 ),
             )
         } catch (e: Exception) {
-            OffResult.Failed(e.message ?: "network")
+            // No connection is its own answer: nothing is wrong with the app, and
+            // the person can still add the item by name.
+            val offline = e is java.net.UnknownHostException ||
+                e is java.net.ConnectException ||
+                e is java.net.SocketTimeoutException ||
+                e is javax.net.ssl.SSLException
+            OffResult.Failed(if (offline) "offline" else (e.message ?: "network"))
         }
     }
 

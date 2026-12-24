@@ -49,6 +49,7 @@ fun ScanScreen(
     onLookup: (String) -> Unit,
     onReset: () -> Unit,
     onUseProduct: (name: String, barcode: String) -> Unit,
+    onAddByName: (barcode: String) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,9 +61,23 @@ fun ScanScreen(
                 PackageManager.PERMISSION_GRANTED,
         )
     }
+    // A refusal the system will no longer prompt for. The button below has to stop
+    // offering a dialog that cannot appear, or it becomes a dead control.
+    var refusedForGood by remember { mutableStateOf(false) }
+    val activity = context as? android.app.Activity
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { granted -> hasPermission = granted }
+    ) { granted ->
+        hasPermission = granted
+        if (!granted) {
+            refusedForGood = activity?.let {
+                !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
+                    it,
+                    Manifest.permission.CAMERA,
+                )
+            } ?: false
+        }
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -139,6 +154,46 @@ fun ScanScreen(
                     TextButton(onClick = onReset) { Text(stringResource(R.string.scan_again)) }
                 }
             }
+            is ScanUiState.Offline -> {
+                Column(modifier = Modifier.padding(Spacing.lg)) {
+                    Text(
+                        text = stringResource(R.string.scan_offline),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.size(Spacing.xs))
+                    Text(
+                        text = stringResource(R.string.scan_offline_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.size(Spacing.md))
+                    // The way out of this state, as the one primary action on the
+                    // screen. Try again is the secondary hope underneath it.
+                    Button(
+                        onClick = { onAddByName(state.barcode) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = iosTint(),
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.scan_add_by_name),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
+                    Spacer(Modifier.size(Spacing.xs))
+                    Text(
+                        text = stringResource(R.string.scan_retry),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = iosTint(),
+                        modifier = Modifier
+                            .iosPressable { onLookup(state.barcode) }
+                            .padding(vertical = 12.dp),
+                    )
+                }
+            }
             is ScanUiState.Error -> {
                 Column(modifier = Modifier.padding(Spacing.lg)) {
                     Text(
@@ -168,28 +223,20 @@ fun ScanScreen(
             }
             ScanUiState.Idle -> {
                 if (!hasPermission) {
-                    Column(modifier = Modifier.padding(Spacing.lg)) {
-                        Text(
-                            text = stringResource(R.string.scan_permission_needed),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.size(Spacing.xs))
-                        Text(
-                            text = stringResource(R.string.scan_permission_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.size(Spacing.md))
-                        Text(
-                            text = stringResource(R.string.scan_grant),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = iosTint(),
-                            modifier = Modifier
-                                .iosPressable { permissionLauncher.launch(Manifest.permission.CAMERA) }
-                                .padding(vertical = 8.dp),
-                        )
-                    }
+                    ScanPermissionState(
+                        refusedForGood = refusedForGood,
+                        onGrant = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                        onOpenSettings = {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(
+                                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        android.net.Uri.fromParts("package", context.packageName, null),
+                                    ),
+                                )
+                            }
+                        },
+                    )
                 } else {
                     CameraPreview(
                         modifier = Modifier
@@ -207,6 +254,10 @@ fun ScanScreen(
             }
         }
 
+        // No connection means no lookup, so the field and its Look up are not
+        // shown at all. The number is already carried forward by Add it by name;
+        // a field that cannot act is a worse answer than no field.
+        if (state !is ScanUiState.Offline) {
         Spacer(Modifier.size(Spacing.lg))
         Row(
             modifier = Modifier
@@ -235,6 +286,7 @@ fun ScanScreen(
                     }
                     .padding(vertical = 10.dp),
             )
+        }
         }
     }
 }
@@ -315,4 +367,62 @@ private fun decode(proxy: ImageProxy, reader: MultiFormatReader): String? {
     return runCatching {
         reader.decodeWithState(BinaryBitmap(HybridBinarizer(source))).text
     }.getOrNull()
+}
+
+/**
+ * The camera permission, in the two states a person can be in: not asked yet, and
+ * asked twice so the system will not ask again.
+ *
+ * The second state is the one that used to be a dead control: the button kept
+ * calling the permission request, which the system silently ignores once it has
+ * been refused twice, so nothing happened at all. Split out here so the state can
+ * be rendered and looked at without a device.
+ */
+@Composable
+fun ScanPermissionState(
+    refusedForGood: Boolean,
+    onGrant: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Column(modifier = Modifier.padding(Spacing.lg)) {
+        Text(
+            text = stringResource(
+                if (refusedForGood) {
+                    R.string.scan_permission_blocked_title
+                } else {
+                    R.string.scan_permission_needed
+                },
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.size(Spacing.xs))
+        Text(
+            // A refused-twice state gets its own explanation: the button changing
+            // its word is not a reason, and without one the app looks like it
+            // stopped asking for no reason at all. Both states keep the promise
+            // that typing works, because that is what stops this being a dead end.
+            text = stringResource(
+                if (refusedForGood) {
+                    R.string.scan_permission_blocked_body
+                } else {
+                    R.string.scan_permission_body
+                },
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.size(Spacing.md))
+        Text(
+            text = stringResource(
+                if (refusedForGood) R.string.scan_open_settings else R.string.scan_grant,
+            ),
+            style = MaterialTheme.typography.bodyLarge,
+            color = iosTint(),
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .iosPressable { if (refusedForGood) onOpenSettings() else onGrant() }
+                .padding(vertical = 8.dp),
+        )
+    }
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.domain.ExpiryStatus
@@ -57,6 +58,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
 import java.util.Locale
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.remember
 
 private const val RLI = "\u2067"
 private const val PDI = "\u2069"
@@ -138,10 +143,11 @@ private fun StatusMarker(
     status: ExpiryStatus,
     color: androidx.compose.ui.graphics.Color,
 ) {
+    // One icon set across the app: our own Lucide drawables, never Material's.
     val glyph = when {
-        isOut -> Icons.Outlined.DoNotDisturbOn
-        status == ExpiryStatus.EXPIRED -> Icons.Outlined.Warning
-        status == ExpiryStatus.EXPIRING_SOON -> Icons.Outlined.Schedule
+        isOut -> R.drawable.ic_ban
+        status == ExpiryStatus.EXPIRED -> R.drawable.ic_alert_triangle
+        status == ExpiryStatus.EXPIRING_SOON -> R.drawable.ic_clock
         else -> null
     }
     val description = when {
@@ -160,7 +166,7 @@ private fun StatusMarker(
     ) {
         if (glyph != null) {
             Icon(
-                imageVector = glyph,
+                painter = androidx.compose.ui.res.painterResource(glyph),
                 contentDescription = description,
                 tint = color,
                 modifier = Modifier.size(14.dp * scale),
@@ -178,6 +184,229 @@ private fun StatusMarker(
  * At large font scale the two columns wrap under the name and share the width
  * evenly, so they still line up down the list without squeezing the name.
  */
+/**
+ * The row stepper: minus, the number, plus. Steps follow the unit so a press is
+ * meaningful for litres and for pieces alike. The minus is disabled at zero, and
+ * tapping the number opens the item rather than editing in place.
+ */
+@Composable
+private fun QuantityStepper(
+    entry: InventoryEntry,
+    onStep: (Double) -> Unit,
+    valueWidth: Dp,
+) {
+    val quantity = entry.quantity ?: 0.0
+    val step = stepFor(entry.unit)
+    // One fixed-width block, so the minus, the value and the plus land in the same
+    // columns on every row whatever the number or unit is.
+    Row(
+        modifier = Modifier.width(48.dp + 48.dp + valueWidth),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepButton(
+            icon = R.drawable.ic_minus,
+            label = stringResource(R.string.details_consume_one),
+            enabled = quantity > 0.0,
+            onClick = { onStep(-minOf(step, quantity)) },
+        )
+        // Value and unit on one baseline: "2 pack". A stacked unit makes every row
+        // two lines tall and the stepper rows stop lining up with the stock rows.
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = entry.quantityLabel() ?: "0",
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    // Tabular figures: 1 and 8 take the same width, so the column lines up.
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (entry.isOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+            entry.unit?.let { unit ->
+                Spacer(Modifier.width(4.dp))
+                // One size for the whole quantity, unit included, and quieter by
+                // colour alone: the unit qualifies the number, it does not weigh
+                // the same as the name, and size is not what separates them.
+                Text(
+                    text = unitLabel(unit),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                    color = LocalPantryColors.current.label2,
+                    maxLines = 1,
+                )
+            }
+        }
+        StepButton(
+            icon = R.drawable.ic_plus,
+            label = stringResource(R.string.step_add),
+            enabled = true,
+            onClick = { onStep(step) },
+        )
+    }
+}
+
+/**
+ * The stepper's value cell, measured once from the widest unit the product can
+ * show and the widest digits, never from the rows currently on screen. Measuring
+ * the data would make the column a function of the data: one item with a longer
+ * unit and every row's name column would narrow and the list would shift under
+ * the person reading it. Add a unit to the enum and this follows it.
+ */
+@Composable
+fun rememberStepperValueWidth(): Dp {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    val locale = com.eyadmkv.pantryloop.ui.theme.currentLocale()
+    val valueStyle = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum")
+    val unitStyle = MaterialTheme.typography.bodyMedium
+    val units = MeasureUnit.values().map { unitLabel(it) }
+    return remember(locale, valueStyle, unitStyle) {
+        val digits = measurer.measure("888", valueStyle).size.width
+        val unit = units.maxOf { measurer.measure(it, unitStyle).size.width }
+        with(density) { (digits + 4.dp.roundToPx() + unit).toDp() } + 4.dp
+    }
+}
+
+/**
+ * The value's slot on the item screen, measured the same way: the widest unit the
+ * product can show beside four digits, at the font scale in force.
+ *
+ * It is fixed so the two buttons cannot move. A value that grows a digit is the
+ * one thing that would otherwise push the plus sideways mid-press, and a button
+ * that slides under a finger is a button that gets pressed twice or missed.
+ */
+@Composable
+fun rememberQuantitySlotWidth(): Dp {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    val locale = com.eyadmkv.pantryloop.ui.theme.currentLocale()
+    val style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum")
+    val units = MeasureUnit.values().map { unitLabel(it) }
+    return remember(locale, style) {
+        val digits = measurer.measure("8888", style).size.width
+        val unit = units.maxOf { measurer.measure(it, style).size.width }
+        with(density) { (digits + 4.dp.roundToPx() + unit).toDp() } + 8.dp
+    }
+}
+
+/** Fallback for a caller that does not pass a measured cell. */
+private val StepperValueWidth: Dp = 52.dp
+
+// One fill capsule: minus, value and unit on one baseline, plus. Wide enough
+// for "2 pack" without clipping, fixed so every row's columns line up.
+private val StepperWidth = 44.dp + 44.dp + 52.dp
+
+@Composable
+private fun StepButton(
+    icon: Int,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = LocalPantryColors.current
+    // The target is the box, 48dp square, and the glyph is centred in it: padding
+    // the glyph out instead would leave two targets that meet in the middle and
+    // neither would be a finger wide where it matters.
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .then(if (enabled) Modifier.iosPressable(onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = androidx.compose.ui.res.painterResource(icon),
+            contentDescription = label,
+            // Enabled is the same ink for both buttons, so the pair reads as one
+            // control. The accent stays off: a stepper adjusts, it is not the
+            // screen's primary action. Disabled is a real step down in tone, not
+            // the same grey at a lower alpha, so the state is visible without
+            // pressing it.
+            tint = if (enabled) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                colors.label3
+            },
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+/**
+ * The stepper where it has room: on the item screen. One control, not a value
+ * with buttons beside it: minus, the value and its unit, plus, close enough to
+ * read as a single object.
+ */
+@Composable
+fun ItemQuantityStepper(
+    entry: InventoryEntry,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+) {
+    val quantity = entry.quantity ?: 0.0
+    val slot = rememberQuantitySlotWidth()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepButton(
+            icon = R.drawable.ic_minus,
+            label = stringResource(R.string.details_consume_one),
+            enabled = quantity > 0.0,
+            onClick = onMinus,
+        )
+        // Both buttons are pinned by the slot between them: nine to ten adds a
+        // digit and neither target moves. The text is centred in the slot and may
+        // run into its own padding if a value ever outgrows four digits and the
+        // longest unit, but it never pushes a button.
+        Box(
+            modifier = Modifier.width(slot),
+            contentAlignment = Alignment.Center,
+        ) {
+        // Baseline, not bottom: the two runs are separate Text nodes, so their
+        // boxes are aligned by whatever rule is set here. Aligning the boxes'
+        // bottoms lines up their descents, not their baselines, and the digit
+        // then sits low by however much the descents differ. Baseline alignment
+        // is the rule that cannot drift when a style, a font or a script changes.
+        Row {
+            Text(
+                text = entry.quantityLabel() ?: "0",
+                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                color = if (entry.isOut) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
+            )
+            entry.unit?.let { unit ->
+                Spacer(Modifier.width(4.dp))
+                // One size for the whole quantity, unit included: size is what
+                // splits "3 pack" into a number and a word. The unit is quieter by
+                // colour alone, which is the same relationship the list row uses.
+                Text(
+                    text = unitLabel(unit),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+        }
+        }
+        StepButton(
+            icon = R.drawable.ic_plus,
+            label = stringResource(R.string.step_add),
+            enabled = true,
+            onClick = onPlus,
+        )
+    }
+}
+
+/** How much one press of the stepper moves, by unit. */
+fun stepForUnit(unit: MeasureUnit?): Double = stepFor(unit)
+
+private fun stepFor(unit: MeasureUnit?): Double = when (unit) {
+    MeasureUnit.GRAM, MeasureUnit.MILLILITER -> 100.0
+    MeasureUnit.LITER, MeasureUnit.KILOGRAM -> 0.5
+    else -> 1.0
+}
+
 @Composable
 fun StockLedgerRow(
     entry: InventoryEntry,
@@ -189,6 +418,10 @@ fun StockLedgerRow(
     transition: RowTransitionScope? = null,
     showPlace: Boolean = true,
     showChevron: Boolean = false,
+    /** When set, a quantity-tracked row carries a stepper (design-system §1.3). */
+    onStep: ((Double) -> Unit)? = null,
+    /** The value cell, measured by the screen from the rows it is showing. */
+    stepperValueWidth: Dp = StepperValueWidth,
 ) {
     val colors = LocalPantryColors.current
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -197,6 +430,33 @@ fun StockLedgerRow(
     // Arabic month names are long, so the columns take a wider share in Arabic
     // instead of squeezing the date into a clipped two-line stack.
     val columnWidth = 78.dp * fontScale.coerceAtMost(1.6f)
+    // With a stepper the expiry column gives up width so a two-word name still fits.
+    // One line, always, and never truncated: the column is measured from the widest
+    // label this language can produce, so no date cell can ever end in an ellipsis.
+    val expiryStyle = MaterialTheme.typography.bodyLarge
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    // The same format in both languages, measured from real month names: the
+    // column has to hold the longest one this language can produce, so it is
+    // measured across the year rather than from a single sample.
+    val monthSamples = remember(locale) {
+        listOf(1, 5, 9, 12).map { month ->
+            val parts = formatDateParts(LocalDate.of(2026, month, 24), locale)
+            "${parts.first} ${parts.second}"
+        }
+    }
+    val expiryCandidates = listOf(
+        stringResource(R.string.expiry_today),
+        stringResource(R.string.expiry_tomorrow),
+        pluralStringResource(R.plurals.expiry_days, 2, 2),
+        // No date is the normal case, so the row shows nothing at all there.
+        // The words are still what a screen reader gets.
+        "",
+    ) + monthSamples
+    val widestExpiry = remember(locale, expiryStyle, fontScale, expiryCandidates) {
+        expiryCandidates.maxOf { label -> measurer.measure(label, expiryStyle).size.width }
+    }
+    val expiryColumnWidth = with(density) { widestExpiry.toDp() } + 2.dp
 
     val place = listOfNotNull(
         if (showPlace) locationLabel(entry.locationKey, entry.locationName) else null,
@@ -220,7 +480,14 @@ fun StockLedgerRow(
     }
     val status = entry.expiryStatus(today, windowDays)
     val expiryParts = entry.expiryDate?.let { formatDateParts(it, locale) }
-    val expiryText = expiryParts?.let { "${it.first} ${it.second}" } ?: stringResource(R.string.expiry_none)
+    // One line has to hold the date in both languages. Arabic month names are long
+    // enough to clip, so the row uses a numeric day/month there and keeps the
+    // spelled month for the detail screen. Numerals stay Western in both (DEC-030).
+    // One format in both languages: a month name, never a numeric pair that
+    // reads as a fraction in Arabic ("1/2" for 1 February).
+    val expiryText = entry.expiryDate?.let {
+        expiryParts?.let { parts -> "${parts.first} ${parts.second}" }
+    } ?: ""
     val emphasised = status == ExpiryStatus.EXPIRED || status == ExpiryStatus.EXPIRING_SOON
     val expiryColor = when (status) {
         ExpiryStatus.EXPIRED -> MaterialTheme.colorScheme.error
@@ -239,10 +506,19 @@ fun StockLedgerRow(
         }
         ExpiryStatus.DATED, ExpiryStatus.NO_DATE -> null
     }
+    // The one line the row shows. Expired items show their date: the triangle has
+    // already said "expired", and the word would be the second half of that.
+    val expiryLabel = when (status) {
+        ExpiryStatus.EXPIRED, ExpiryStatus.DATED -> expiryText
+        ExpiryStatus.EXPIRING_SOON -> expiryDetail ?: expiryText
+        ExpiryStatus.NO_DATE -> ""
+    }
+
+    // Only the exception is marked. A healthy row's quantity is plain secondary text.
     val quantityColor = when {
         entry.isOut -> MaterialTheme.colorScheme.error
         entry.isLow -> colors.warning
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
     // One spoken sentence per row, in reading order: name, place, quantity, status, date.
@@ -251,7 +527,7 @@ fun StockLedgerRow(
         place = place,
         quantity = listOfNotNull(quantityNumber, quantityUnit).joinToString(" "),
         statusDetail = expiryDetail,
-        expiry = expiryText,
+        expiry = if (entry.expiryDate == null) stringResource(R.string.expiry_none) else expiryText,
     )
 
     val transitionModifier = if (transition != null) {
@@ -268,10 +544,15 @@ fun StockLedgerRow(
     Column(
         modifier = transitionModifier
             .fillMaxWidth()
-            .iosPressable(onClick)
+            .iosPressableRow(
+                pressedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                onClick = onClick,
+            )
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .heightIn(min = 44.dp)
-            .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
+            // One height for every row, taken from the token the spec set for a
+            // single-line row. The stepper is 44 tall, so 6 above and below holds it.
+            .heightIn(min = RowMinHeight)
+            .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
     ) {
         if (largeFont) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -286,7 +567,10 @@ fun StockLedgerRow(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    // One line, like the stepper beside it: a wrapped name would make
+                    // this row taller than the one above it, which is the misalignment
+                    // the spec's single row height exists to prevent.
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 }
@@ -316,22 +600,14 @@ fun StockLedgerRow(
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    PartLine(
-                        first = expiryParts?.first,
-                        second = expiryParts?.second ?: expiryText.takeIf { expiryParts == null },
+                    Text(
+                        text = expiryLabel,
                         style = MaterialTheme.typography.bodyLarge,
                         color = expiryColor,
-                        weight = if (emphasised) FontWeight.Medium else null,
+                        fontWeight = if (emphasised) FontWeight.Medium else null,
+                        maxLines = 1,
+                        softWrap = false,
                     )
-                    if (expiryDetail != null) {
-                        Text(
-                            text = expiryDetail,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (emphasised) FontWeight.Medium else null,
-                            color = expiryColor,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
         } else {
@@ -347,7 +623,8 @@ fun StockLedgerRow(
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
+                        // One line everywhere, so every row is the same height.
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (place != null) {
@@ -360,43 +637,58 @@ fun StockLedgerRow(
                         )
                     }
                 }
-                Column(
-                    modifier = Modifier.width(columnWidth),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    PartLine(
-                        first = quantityNumber,
-                        second = quantityUnit,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = quantityColor,
-                        weight = if (entry.isOut) FontWeight.Medium else null,
-                    )
-                }
-                Spacer(Modifier.width(Spacing.sm))
-                Column(
-                    modifier = Modifier.width(columnWidth),
-                    horizontalAlignment = Alignment.End,
-                ) {
-                    PartLine(
-                        first = expiryParts?.first,
-                        second = expiryParts?.second ?: expiryText.takeIf { expiryParts == null },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = expiryColor,
-                        weight = if (emphasised) FontWeight.Medium else null,
-                    )
-                    if (expiryDetail != null) {
+                if (onStep != null && entry.trackingMode == TrackingMode.QUANTITY) {
+                    QuantityStepper(entry = entry, onStep = onStep, valueWidth = stepperValueWidth)
+                } else if (onStep != null) {
+                    // A stock-state row reserves the stepper block, and the word sits
+                    // exactly where the number sits, so the column never moves.
+                    Box(
+                        modifier = Modifier.width(44.dp + 44.dp + stepperValueWidth),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
                         Text(
-                            text = expiryDetail,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = if (emphasised) FontWeight.Medium else null,
-                            color = expiryColor,
+                            text = quantityNumber,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = quantityColor,
+                            fontWeight = if (entry.isOut) FontWeight.Medium else null,
                             maxLines = 1,
                             textAlign = TextAlign.End,
+                            modifier = Modifier.padding(end = 44.dp),
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.width(columnWidth),
+                        horizontalAlignment = Alignment.End,
+                    ) {
+                        PartLine(
+                            first = quantityNumber,
+                            second = quantityUnit,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = quantityColor,
+                            weight = if (entry.isOut) FontWeight.Medium else null,
                         )
                     }
                 }
+                // A gap, or the quantity and the date read as one run of text
+                // ("2 pack 14 Dec") now that the stepper is not there to part them.
+                Spacer(Modifier.width(Spacing.md))
+                Column(
+                    modifier = Modifier.width(expiryColumnWidth),
+                    horizontalAlignment = Alignment.End,
+                ) {
+                    Text(
+                        text = expiryLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = expiryColor,
+                        fontWeight = if (emphasised) FontWeight.Medium else null,
+                        maxLines = 1,
+                        softWrap = false,
+                        textAlign = TextAlign.End,
+                    )
+                }
                 if (showChevron) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(2.dp))
                     IosChevron()
                 }
             }
@@ -417,7 +709,11 @@ fun PartLine(
     modifier: Modifier = Modifier,
     weight: FontWeight? = null,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    // Baseline again: a number and its unit are one line of text that happens to
+    // be built from two runs. In Arabic the unit can come from a fallback font
+    // whose descent differs from the digit's, and centring the boxes would then
+    // put the two runs on two different baselines.
+    Row(modifier = modifier) {
         if (first != null) {
             Text(
                 text = first,
@@ -425,11 +721,18 @@ fun PartLine(
                 fontWeight = weight,
                 color = color,
                 maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
             )
         }
         if (second != null) {
             if (first != null) Spacer(Modifier.width(4.dp))
-            Text(text = second, style = style, color = color, maxLines = 1)
+            Text(
+                text = second,
+                style = style,
+                color = color,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
+            )
         }
     }
 }
@@ -629,6 +932,60 @@ fun EmptyState(
             Button(onClick = onAction) {
                 Text(actionLabel)
             }
+        }
+    }
+}
+
+/** One grey bar standing in for text that has not arrived yet. Static on purpose. */
+@Composable
+fun SkeletonBar(width: Dp, height: Dp = 12.dp) {
+    val colors = LocalPantryColors.current
+    Box(
+        modifier = Modifier
+            .width(width)
+            .height(height)
+            .clip(RoundedCornerShape(4.dp))
+            .background(colors.separator),
+    )
+}
+
+/**
+ * One skeleton row for the whole app, at the height and column geometry of the
+ * row it stands in for, so nothing moves when the data lands. A screen passes
+ * what it needs; it never draws its own bars.
+ */
+@Composable
+fun SkeletonRow(
+    height: Dp = RowMinHeight,
+    leadingDot: Boolean = false,
+    lines: Int = 1,
+    trailing: Boolean = true,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .padding(start = CardInset + SeparatorInset, end = CardInset),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingDot) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(LocalPantryColors.current.separator),
+            )
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            SkeletonBar(width = 132.dp, height = 15.dp)
+            if (lines > 1) {
+                Spacer(Modifier.height(6.dp))
+                SkeletonBar(width = 84.dp, height = 11.dp)
+            }
+        }
+        if (trailing) {
+            SkeletonBar(width = 44.dp, height = 15.dp)
         }
     }
 }

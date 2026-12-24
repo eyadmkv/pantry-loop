@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import com.eyadmkv.pantryloop.R
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -34,22 +35,41 @@ val LightTextPrimary = Color(0xFF15181A)
 val LightTextSecondary = Color(0xFF6C7176)
 val LightBrand = Color(0xFF276749)
 val LightBrandStrong = Color(0xFF174A35)
-val LightAccent = Color(0xFF8A5A00)
-val LightDanger = Color(0xFFB3261E)
+val LightAccent = Color(0xFF855800)
+val LightDanger = Color(0xFFC4291C)        // red
 val LightSuccess = Color(0xFF276749)
 val LightBorder = Color(0xFFE7E8E5)
 val LightFocus = Color(0xFF174A35)
-val LightWarning = Color(0xFF8A5A00)
+val LightWarning = Color(0xFF855800)       // amber
 val LightBorderControl = Color(0xFF9AA0A6)
 val LightOnBrand = Color(0xFFFFFFFF)
 
 // iOS-style surfaces: a grouped canvas, white cards, hairline separators.
-val LightCanvas = Color(0xFFF2F2F7)
-val LightCard = Color(0xFFFFFFFF)
-val LightSeparator = Color(0xFFD9D9DE)
+
+/** surfaceRaised: sheets and thumbs. Dark mode lifts instead of tinting. */
+val LightSurfaceRaised = Color(0xFFFFFFFF)
+val DarkSurfaceRaised = Color(0xFF2C2C2E)
+
+/** fill: the quiet control background. */
+val LightFill = Color(0xFF767680).copy(alpha = 0.12f)
+val DarkFill = Color(0xFF767680).copy(alpha = 0.24f)
+
+/** label2 and label3. label3 is decorative only and never carries meaning. */
+val LightLabel2 = Color(0xFF6C6C70)
+val DarkLabel2 = Color(0xFFAEAEB2)
+val LightLabel3 = Color(0xFFAEAEB2)
+val DarkLabel3 = Color(0xFF636366)
+val DarkSeparator = Color(0xFF545458).copy(alpha = 0.55f)
+val DarkRed = Color(0xFFFF6961)
+val DarkAmber = Color(0xFFFFB340)
+
+val LightCanvas = Color(0xFFF2F2F7)          // bg
+val LightCard = Color(0xFFFFFFFF)          // surface
+// separator is 3C3C43 at 18% over the canvas
+val LightSeparator = Color(0xFF3C3C43).copy(alpha = 0.18f)
 
 /** The one tint token. iOS uses a single accent for interactive elements. */
-val LightTint = Color(0xFF276749)
+val LightTint = Color(0xFF256548)          // accent
 
 // Dark
 val DarkBackground = Color(0xFF0F1112)
@@ -70,8 +90,7 @@ val DarkOnBrand = Color(0xFF0F1112)
 
 val DarkCanvas = Color(0xFF000000)
 val DarkCard = Color(0xFF1C1C1E)
-val DarkSeparator = Color(0xFF38383A)
-val DarkTint = Color(0xFF86C7A2)
+val DarkTint = Color(0xFF4FC08A)           // accent
 
 /** Tokens that Material's ColorScheme has no slot for. */
 data class PantryColors(
@@ -82,6 +101,13 @@ data class PantryColors(
     val surfaceSubtle: Color,
     val warning: Color,
     val onBrand: Color,
+    /** Raised surfaces: sheets, thumbs, menus. */
+    val surfaceRaised: Color,
+    /** Quiet control background. */
+    val fill: Color,
+    /** Secondary and decorative-only labels. */
+    val label2: Color,
+    val label3: Color,
     val border: Color,
     val borderControl: Color,
     val focus: Color,
@@ -95,6 +121,10 @@ val LocalPantryColors = staticCompositionLocalOf {
     PantryColors(
         canvas = LightCanvas,
         card = LightCard,
+        surfaceRaised = LightSurfaceRaised,
+        fill = LightFill,
+        label2 = LightLabel2,
+        label3 = LightLabel3,
         separator = LightSeparator,
         tint = LightTint,
         surfaceSubtle = LightSurfaceSubtle,
@@ -120,11 +150,14 @@ object Spacing {
     val huge = 40.dp
 }
 
-/** Radius scale. */
+/** Radius scale, from the spec: cards 24, sheets 34, alerts 32, controls round. */
 object Radius {
-    val small = 6.dp
-    val medium = 10.dp
+    val small = 8.dp
+    val medium = 12.dp
     val large = 16.dp
+    val card = 24.dp
+    val alert = 32.dp
+    val sheet = 34.dp
     val full = 999.dp
 }
 
@@ -135,49 +168,62 @@ object Motion {
     const val slow = 200
 }
 
-/** Height of the stock ledger row; it grows with font scale. */
-val RowMinHeight = 64.dp
+/** Rows are 56 minimum, 72 when they carry two lines, per the spec. */
+val RowMinHeight = 56.dp
+val RowTwoLineHeight = 72.dp
+/** Every touch target is at least 48. */
+val TouchTarget = 48.dp
 
 private val baseType = Typography()
 
-/** SF's proportions: 17 body, 15 secondary, 20-22 headings, 34 large title. */
-private fun sf(size: Int, weight: FontWeight = FontWeight.Normal, line: Int = size + 5) = TextStyle(
-    fontFamily = FontFamily.Default,
+/** Inter, with tabular figures wherever numbers sit in a column. */
+val InterFamily = androidx.compose.ui.text.font.FontFamily(
+    androidx.compose.ui.text.font.Font(R.font.inter_regular, androidx.compose.ui.text.font.FontWeight.Normal),
+    androidx.compose.ui.text.font.Font(R.font.inter_semibold, androidx.compose.ui.text.font.FontWeight.SemiBold),
+    androidx.compose.ui.text.font.Font(R.font.inter_bold, androidx.compose.ui.text.font.FontWeight.Bold),
+)
+
+/** The spec's scale: size/line height and weight. */
+private fun spec(size: Int, line: Int, weight: FontWeight) = TextStyle(
+    fontFamily = InterFamily,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = line.sp,
+    fontFeatureSettings = "tnum",
 )
 
-val PantryTypography = Typography(
-    displaySmall = sf(34, FontWeight.SemiBold, 41),
-    titleLarge = sf(22, FontWeight.SemiBold, 28),
-    titleMedium = sf(20, FontWeight.SemiBold, 25),
-    titleSmall = sf(17, FontWeight.SemiBold, 22),
-    bodyLarge = sf(17, FontWeight.Normal, 22),
-    bodyMedium = sf(15, FontWeight.Normal, 20),
-    bodySmall = sf(13, FontWeight.Normal, 18),
-    labelLarge = sf(15, FontWeight.Medium, 20),
-    labelMedium = sf(13, FontWeight.Normal, 18),
-    labelSmall = sf(11, FontWeight.Normal, 13),
+private val PantryTypography = Typography(
+    // 34/41, 700. Large title.
+    displayLarge = spec(34, 41, FontWeight.Bold),
+    displayMedium = spec(34, 41, FontWeight.Bold),
+    displaySmall = spec(34, 41, FontWeight.Bold),
+    // 22/28, 700. Title 2.
+    headlineLarge = spec(22, 28, FontWeight.Bold),
+    headlineMedium = spec(22, 28, FontWeight.Bold),
+    headlineSmall = spec(22, 28, FontWeight.Bold),
+    // 17/22, 600. Headline.
+    titleLarge = spec(17, 22, FontWeight.SemiBold),
+    titleMedium = spec(17, 22, FontWeight.SemiBold),
+    titleSmall = spec(17, 22, FontWeight.SemiBold),
+    // 17/22, 400. Body.
+    bodyLarge = spec(17, 22, FontWeight.Normal),
+    // 15/20, 400. Subheadline.
+    bodyMedium = spec(15, 20, FontWeight.Normal),
+    // 13/18, 400. Footnote.
+    bodySmall = spec(13, 18, FontWeight.Normal),
+    // 11/13, 600. Tab label.
+    labelSmall = spec(11, 13, FontWeight.SemiBold),
+    labelMedium = spec(15, 20, FontWeight.Normal),
+    labelLarge = spec(15, 20, FontWeight.SemiBold),
 )
 
-/**
- * The same scale in the Arabic face, so the two languages share proportions.
- *
- * Noto Sans Arabic carries taller ascent and descent metrics than the Latin face,
- * so without trimming its line boxes come out ~27% taller on one-line rows and
- * ~52% on two-line ones. includeFontPadding is off and the line box is trimmed
- * top and bottom, which brings the row rhythm back to the Latin one without
- * touching the glyph size.
- */
 private val ArabicLineStyle = androidx.compose.ui.text.style.LineHeightStyle(
     alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
     trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
 )
 
+/** Arabic keeps its own leading; only the gap between lines comes down. */
 private fun androidx.compose.ui.text.TextStyle.arabicTrimmed() = copy(
-    // Glyph size is untouched; only the leading between lines comes down, which is
-    // where the Arabic face's taller metrics were costing a fifth of the list.
     lineHeight = (fontSize.value * 1.12f).sp,
     lineHeightStyle = ArabicLineStyle,
     platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
@@ -282,6 +328,10 @@ fun PantryLoopTheme(
         PantryColors(
             canvas = DarkCanvas,
             card = DarkCard,
+            surfaceRaised = DarkSurfaceRaised,
+            fill = DarkFill,
+            label2 = DarkLabel2,
+            label3 = DarkLabel3,
             separator = DarkSeparator,
             tint = DarkTint,
             surfaceSubtle = DarkSurfaceSubtle,
@@ -302,6 +352,10 @@ fun PantryLoopTheme(
             surfaceSubtle = LightSurfaceSubtle,
             warning = LightWarning,
             onBrand = LightOnBrand,
+            surfaceRaised = LightSurfaceRaised,
+            fill = LightFill,
+            label2 = LightLabel2,
+            label3 = LightLabel3,
             border = LightBorder,
             borderControl = LightBorderControl,
             focus = LightFocus,

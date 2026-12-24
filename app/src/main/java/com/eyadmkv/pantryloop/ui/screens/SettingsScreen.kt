@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.BuildConfig
 import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.data.AppLanguage
+import com.eyadmkv.pantryloop.data.CategoryEntity
+import com.eyadmkv.pantryloop.data.StorageLocationEntity
 import com.eyadmkv.pantryloop.data.AppTheme
 import com.eyadmkv.pantryloop.data.UserPrefs
 import com.eyadmkv.pantryloop.ui.components.CapsuleSegmented
@@ -33,6 +35,12 @@ import com.eyadmkv.pantryloop.ui.components.iosPressable
 import com.eyadmkv.pantryloop.ui.components.iosTint
 import com.eyadmkv.pantryloop.ui.components.SegmentedChoice
 import com.eyadmkv.pantryloop.ui.components.SectionHeader
+import com.eyadmkv.pantryloop.domain.InventoryEntry
+import com.eyadmkv.pantryloop.domain.TrackingMode
+import com.eyadmkv.pantryloop.ui.components.locationLabel
+import com.eyadmkv.pantryloop.ui.components.categoryLabel
+import com.eyadmkv.pantryloop.ui.components.stockStateLabel
+import com.eyadmkv.pantryloop.ui.components.unitLabel
 import com.eyadmkv.pantryloop.ui.theme.Spacing
 
 /**
@@ -42,11 +50,27 @@ import com.eyadmkv.pantryloop.ui.theme.Spacing
 @Composable
 fun SettingsScreen(
     prefs: UserPrefs,
-    onBack: () -> Unit,
+    /**
+     * Settings is a top-level destination in both layouts - a bottom bar tab on a
+     * phone, a rail destination on a wide window - so it never draws a back arrow:
+     * the bar and the rail are the way back, and an arrow beside them is a lie.
+     */
+    onBack: () -> Unit = {},
     onLanguage: (AppLanguage) -> Unit,
     onTheme: (AppTheme) -> Unit,
     onWindowDays: (Int) -> Unit,
     onReminders: (Boolean) -> Unit,
+    onCheckForUpdates: (Boolean) -> Unit = {},
+    /** The version installed, and the newest one a check has found, if any. */
+    currentVersion: String = "",
+    latestVersion: String? = null,
+    onOpenReleases: () -> Unit = {},
+    workspaces: List<com.eyadmkv.pantryloop.data.WorkspaceEntity> = emptyList(),
+    locations: List<StorageLocationEntity>,
+    categories: List<CategoryEntity>,
+    entries: List<InventoryEntry>,
+    placeActions: ManageActions,
+    categoryActions: ManageActions,
     exportJson: (onReady: (String) -> Unit, onError: (String) -> Unit) -> Unit,
     restoreJson: (String, (Int, Int) -> Unit, (String) -> Unit) -> Unit,
     modifier: Modifier = Modifier,
@@ -54,7 +78,26 @@ fun SettingsScreen(
     val context = LocalContext.current
     var pendingRestore by remember { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    var openPlace by remember { mutableStateOf<ManageRow?>(null) }
+    var openCategory by remember { mutableStateOf<ManageRow?>(null) }
+    var creatingPlace by remember { mutableStateOf(false) }
+    var creatingCategory by remember { mutableStateOf(false) }
 
+    // Reminders cannot appear without notification permission on Android 13+, and
+    // the worker simply returns when it is missing. So the switch asks, and when
+    // the answer is no the row says so instead of looking on and doing nothing.
+    val settingsContext = LocalContext.current
+    var notificationsBlocked by remember { mutableStateOf(false) }
+    val notificationLauncher = rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> notificationsBlocked = !granted }
+    val notificationsGranted = remember(prefs.remindersEnabled, notificationsBlocked) {
+        android.os.Build.VERSION.SDK_INT < 33 ||
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                settingsContext,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
@@ -79,23 +122,29 @@ fun SettingsScreen(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .heightIn(min = 44.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = iosTint(),
-                )
-            }
+    val placeRows = locations
+        .filter { it.deletedAt == null }
+        .map { place ->
+            ManageRow(
+                id = place.id,
+                label = locationLabel(place.key, place.name) ?: place.name.orEmpty(),
+                builtIn = place.key != null,
+                contents = entries.filter { it.locationId == place.id }.map { entryLine(it) },
+            )
         }
+    val categoryRows = categories
+        .filter { it.deletedAt == null }
+        .map { category ->
+            ManageRow(
+                id = category.id,
+                label = categoryLabel(category.key, category.name) ?: category.name.orEmpty(),
+                builtIn = category.key != null,
+                contents = entries.filter { it.categoryId == category.id }.map { entryLine(it) },
+            )
+        }
+
+    Column(modifier = modifier.fillMaxSize()) {
+
         Text(
             text = stringResource(R.string.settings_title),
             style = MaterialTheme.typography.displaySmall,
@@ -190,8 +239,154 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IosSwitch(checked = prefs.remindersEnabled, onCheckedChange = onReminders)
+                IosSwitch(
+                    label = stringResource(R.string.settings_reminders),
+                    checked = prefs.remindersEnabled,
+                    onCheckedChange = { enabled ->
+                        onReminders(enabled)
+                        if (reminderPermissionNeeded(
+                                sdk = android.os.Build.VERSION.SDK_INT,
+                                granted = notificationsGranted,
+                                enabling = enabled,
+                            )
+                        ) {
+                            notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    },
+                )
             }
+            if (prefs.remindersEnabled && !notificationsGranted) {
+                IosSeparator()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
+                ) {
+                    // Ink, not the helper grey: this is the only line on the screen
+                    // that says reminders will not fire, so it is a statement, not a
+                    // description. Not red either - red means a food is expiring.
+                    Text(
+                        text = stringResource(R.string.settings_reminders_blocked),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.action_open_settings),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = iosTint(),
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .iosPressable {
+                                runCatching {
+                                    settingsContext.startActivity(
+                                        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(
+                                                android.provider.Settings.EXTRA_APP_PACKAGE,
+                                                settingsContext.packageName,
+                                            ),
+                                    )
+                                }
+                            },
+                    )
+                }
+            }
+            IosSeparator()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_check_updates),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_check_updates_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IosSwitch(
+                    checked = prefs.checkForUpdates,
+                    onCheckedChange = onCheckForUpdates,
+                    label = stringResource(R.string.settings_check_updates),
+                )
+            }
+            }
+
+            IosSectionHeader(text = stringResource(R.string.settings_places))
+            ManageSection(
+                rows = placeRows,
+                emptyText = stringResource(R.string.manage_place_empty),
+                newLabel = stringResource(R.string.manage_new_place),
+                onOpen = { openPlace = it },
+                onNew = { creatingPlace = true },
+            )
+
+            IosSectionHeader(text = stringResource(R.string.settings_categories))
+            ManageSection(
+                rows = categoryRows,
+                emptyText = stringResource(R.string.manage_category_empty),
+                newLabel = stringResource(R.string.manage_new_category),
+                onOpen = { openCategory = it },
+                onNew = { creatingCategory = true },
+            )
+
+            IosSectionHeader(text = stringResource(R.string.settings_account))
+            SectionCard {
+                // No sign-in row: this build has no server to sign in to. The
+                // section says what an account would add and what is true now,
+                // rather than offering a button that cannot do anything.
+                Text(
+                    text = stringResource(R.string.settings_account_local),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SeparatorInset, vertical = 12.dp),
+                )
+                workspaces.forEach { workspace ->
+                    IosSeparator()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .padding(horizontal = SeparatorInset),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = workspace.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            // Only when it adds something: the default workspace is
+                            // named "Personal" and typed personal, and printing both
+                            // says the same word twice.
+                            val typeLabel = if (workspace.type == "household") {
+                                stringResource(R.string.workspace_household)
+                            } else {
+                                stringResource(R.string.workspace_personal)
+                            }
+                            if (!workspace.name.equals(typeLabel, ignoreCase = true)) {
+                                Text(
+                                    text = typeLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.workspace_active),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
 
             IosSectionHeader(text = stringResource(R.string.settings_data))
@@ -207,7 +402,7 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.settings_export),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = iosTint(),
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
                 IosSeparator()
@@ -222,19 +417,26 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.settings_restore),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = iosTint(),
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 }
             }
 
             IosSectionHeader(text = stringResource(R.string.settings_about))
             SectionCard {
-            Column(modifier = Modifier.padding(horizontal = SeparatorInset, vertical = 10.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // The version line is also the notice: when a check has found something
+            // newer it becomes a link to the releases page, and while updates are
+            // switched off it stays a plain line of text.
+            if (currentVersion.isNotBlank()) {
+                com.eyadmkv.pantryloop.ui.components.UpdateNoticeRow(
+                    currentVersion = currentVersion,
+                    latestVersion = if (prefs.checkForUpdates) latestVersion else null,
+                    onOpen = onOpenReleases,
+                    title = stringResource(R.string.settings_version, currentVersion),
                 )
+                IosSeparator(leadingInset = SeparatorInset)
+            }
+            Column(modifier = Modifier.padding(horizontal = SeparatorInset, vertical = 10.dp)) {
                 Spacer(Modifier.size(Spacing.xs))
                 Text(
                     text = stringResource(R.string.settings_licence),
@@ -267,6 +469,86 @@ fun SettingsScreen(
         }
     }
 
+    val placeRow = openPlace
+    if (placeRow != null || creatingPlace) {
+        ManageSheet(
+            row = placeRow,
+            title = stringResource(R.string.manage_place_title),
+            newTitle = stringResource(R.string.manage_new_place),
+            contentsHeader = stringResource(R.string.manage_place_contents),
+            contentsEmpty = stringResource(R.string.manage_place_empty_list),
+            archiveLabel = stringResource(R.string.manage_archive_place),
+            archiveHint = pluralStringResource(
+                R.plurals.manage_archive_place_hint,
+                placeRow?.contents?.size ?: 0,
+                placeRow?.contents?.size ?: 0,
+            ),
+            onDismiss = {
+                openPlace = null
+                creatingPlace = false
+            },
+            onSave = { name, result ->
+                if (placeRow == null) {
+                    placeActions.create(name) { ok ->
+                        result(ok)
+                        if (ok) creatingPlace = false
+                    }
+                } else {
+                    placeActions.rename(placeRow.id, name) { ok ->
+                        result(ok)
+                        if (ok) openPlace = null
+                    }
+                }
+            },
+            onArchive = placeRow?.let { row ->
+                {
+                    openPlace = null
+                    placeActions.archive(row.id, row.label, row.contents.size)
+                }
+            },
+        )
+    }
+
+    val categoryRow = openCategory
+    if (categoryRow != null || creatingCategory) {
+        ManageSheet(
+            row = categoryRow,
+            title = stringResource(R.string.manage_category_title),
+            newTitle = stringResource(R.string.manage_new_category),
+            contentsHeader = stringResource(R.string.manage_category_contents),
+            contentsEmpty = stringResource(R.string.manage_category_empty_list),
+            archiveLabel = stringResource(R.string.manage_archive_category),
+            archiveHint = pluralStringResource(
+                R.plurals.manage_archive_category_hint,
+                categoryRow?.contents?.size ?: 0,
+                categoryRow?.contents?.size ?: 0,
+            ),
+            onDismiss = {
+                openCategory = null
+                creatingCategory = false
+            },
+            onSave = { name, result ->
+                if (categoryRow == null) {
+                    categoryActions.create(name) { ok ->
+                        result(ok)
+                        if (ok) creatingCategory = false
+                    }
+                } else {
+                    categoryActions.rename(categoryRow.id, name) { ok ->
+                        result(ok)
+                        if (ok) openCategory = null
+                    }
+                }
+            },
+            onArchive = categoryRow?.let { row ->
+                {
+                    openCategory = null
+                    categoryActions.archive(row.id, row.label, row.contents.size)
+                }
+            },
+        )
+    }
+
     val pending = pendingRestore
     if (pending != null) {
         val preview = remember(pending) { com.eyadmkv.pantryloop.data.BackupCodec.preview(pending) }
@@ -293,3 +575,11 @@ fun SettingsScreen(
     }
 
 }
+
+/**
+ * When turning reminders on has to ask for notification permission. Android 13 is
+ * the first version that needs the runtime grant; below it, and when the grant is
+ * already there, there is nothing to ask.
+ */
+internal fun reminderPermissionNeeded(sdk: Int, granted: Boolean, enabling: Boolean): Boolean =
+    enabling && !granted && sdk >= 33

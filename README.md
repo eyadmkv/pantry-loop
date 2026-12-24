@@ -18,8 +18,17 @@ the phone, and the app works with the network off.
   is out or low. Suggestions are offered, never added silently.
 - **Reminders** for expiry dates, scheduled with WorkManager and delivered through a
   notification channel.
+- **Scanning**, an optional shortcut on the add screen: the camera reads EAN and UPC
+  barcodes and looks the product up on Open Food Facts. Manual entry is the main path
+  and works with the camera denied and the network off.
+- **A home-screen widget**, 4x2, listing what needs attention and how much is in the
+  pantry, with an all-clear state when nothing does.
+- **Export and restore** to a JSON file you choose, so the database can leave the
+  phone as a file and come back.
 - English and Arabic, with full RTL mirroring, and an Arabic typeface chosen so that
   row heights match the English ones at the same font size.
+- Layouts that widen on large screens instead of stretching a phone column across a
+  tablet, and text that holds its shape at the largest system font size.
 
 ## Screenshots
 
@@ -65,9 +74,8 @@ These are not missing by accident, and no code in the repo tries to do them:
 - Sync between devices, and any backend.
 - User accounts and sign-in.
 - Household sharing or multiple users.
-- Barcode scanning to add an item. The camera permission and the scan screen exist
-  as a placeholder; nothing reads a barcode yet.
-- Widgets, Wear, and tablet-specific layouts.
+- Wear, and a separate tablet app. The phone layout widens on large screens and there
+  is one home-screen widget; there is no second UI built for tablets.
 
 ## Known limits
 
@@ -75,7 +83,8 @@ These are not missing by accident, and no code in the repo tries to do them:
   `RenderEffect` (API 31 and up). Below that it falls back to a near-opaque surface.
   The decision and its test live in `ui/components/Glass.kt`.
 - TalkBack reading order, camera scanning and reminder timing have not been checked
-  on a physical device. `docs/device-checks.md` lists what needs a phone.
+  on a physical device. `docs/device-checks.md` lists what needs a phone. The scan
+  lookup needs the network; with the network off it says so and offers manual entry.
 
 ## Licence
 

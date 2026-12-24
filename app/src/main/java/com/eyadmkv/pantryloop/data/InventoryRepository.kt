@@ -5,6 +5,7 @@ import com.eyadmkv.pantryloop.domain.FoodSummary
 import com.eyadmkv.pantryloop.domain.InventoryEntry
 import com.eyadmkv.pantryloop.domain.MeasureUnit
 import com.eyadmkv.pantryloop.domain.MovementKind
+import com.eyadmkv.pantryloop.domain.sameName
 import com.eyadmkv.pantryloop.domain.MovementRecord
 import com.eyadmkv.pantryloop.domain.ShoppingItem
 import com.eyadmkv.pantryloop.domain.ShoppingList
@@ -55,6 +56,10 @@ class InventoryRepository(
         movements.observeForLot(lotId).map { rows -> rows.map { it.toRecord() } }
 
     fun observeLocations(): Flow<List<StorageLocationEntity>> = locations.observeAll()
+
+    /** The workspaces this device holds. Personal today; a household later (screens.md §7). */
+    fun observeWorkspaces(): Flow<List<com.eyadmkv.pantryloop.data.WorkspaceEntity>> =
+        db.workspaceDao().observeAll()
 
     // ---------- seed ----------
 
@@ -249,6 +254,10 @@ class InventoryRepository(
                 unit = lot.unit,
                 fromLocationId = lot.locationId,
                 toLocationId = toLocationId,
+                // Snapshotted, so this movement still says where the jar went even
+                // if the place is renamed or archived afterwards.
+                fromLocationName = placeName(lot.locationId),
+                toLocationName = placeName(toLocationId),
                 occurredAt = now,
             ),
         )
@@ -264,17 +273,21 @@ class InventoryRepository(
      * history; a stock-state lot goes to Out. The item still appears in the list as
      * something to buy again.
      */
-    suspend fun markUsedUp(lotId: String) = db.withTransaction {
-        val lot = lots.byId(lotId) ?: return@withTransaction
-        val food = foods.byId(lot.foodId) ?: return@withTransaction
+    /** Marks a lot used up and returns the movement that emptied it, so undo can link back. */
+    suspend fun markUsedUp(lotId: String): String? = db.withTransaction {
+        val lot = lots.byId(lotId) ?: return@withTransaction null
+        val food = foods.byId(lot.foodId) ?: return@withTransaction null
         val now = clock()
+        var written: String? = null
         when (TrackingMode.valueOf(food.trackingMode)) {
             TrackingMode.QUANTITY -> {
                 val remaining = lot.quantity ?: 0.0
                 if (remaining > 0.0) {
+                    val movementId = UUID.randomUUID().toString()
+                    written = movementId
                     movements.insert(
                         InventoryMovementEntity(
-                            id = UUID.randomUUID().toString(),
+                            id = movementId,
                             lotId = lotId,
                             kind = MovementKind.CONSUME.name,
                             quantityDelta = -remaining,
@@ -288,9 +301,11 @@ class InventoryRepository(
             TrackingMode.STOCK_STATE -> {
                 val current = StockState.valueOf(lot.stockState ?: StockState.PLENTY.name)
                 if (current != StockState.OUT) {
+                    val movementId = UUID.randomUUID().toString()
+                    written = movementId
                     movements.insert(
                         InventoryMovementEntity(
-                            id = UUID.randomUUID().toString(),
+                            id = movementId,
                             lotId = lotId,
                             kind = MovementKind.CONSUME.name,
                             quantityDelta = 0.0,
@@ -303,6 +318,7 @@ class InventoryRepository(
                 lots.upsert(lot.copy(stockState = StockState.OUT.name, updatedAt = now))
             }
         }
+        written
     }
 
     suspend fun consume(lotId: String, amount: Double) = db.withTransaction {
@@ -322,6 +338,106 @@ class InventoryRepository(
             ),
         )
         lots.upsert(lot.copy(quantity = available - actual, updatedAt = now))
+    }
+
+    /**
+     * Consumes an exact amount. Returns false when the amount is not positive or
+     * exceeds what is there, so the caller can ask the user to correct it instead
+     * of quietly clamping the number (user-flows §4).
+     */
+    /**
+     * Record stock thrown away. Same guard as consuming: it can empty a lot but
+     * never take it below zero, and it is its own movement kind so the history
+     * can tell "we used it" from "we binned it" without guessing from a note.
+     */
+    suspend fun recordWaste(lotId: String, amount: Double): Boolean = db.withTransaction {
+        val lot = lots.byId(lotId) ?: return@withTransaction false
+        val available = lot.quantity ?: 0.0
+        if (amount <= 0.0 || amount > available) return@withTransaction false
+        val now = clock()
+        movements.insert(
+            InventoryMovementEntity(
+                id = UUID.randomUUID().toString(),
+                lotId = lotId,
+                kind = MovementKind.WASTE.name,
+                quantityDelta = -amount,
+                unit = lot.unit,
+                occurredAt = now,
+            ),
+        )
+        lots.upsert(lot.copy(quantity = available - amount, updatedAt = now))
+        true
+    }
+
+    /**
+     * Adjust to a counted amount: the stock becomes [newQuantity], whatever it was.
+     * The movement records the difference, so a count that finds more than the app
+     * thought is as visible in the history as one that finds less. Zero is allowed
+     * (it means the lot is empty); a negative count is refused.
+     */
+    suspend fun adjustTo(
+        lotId: String,
+        newQuantity: Double,
+        note: String = "counted",
+        reversesMovementId: String? = null,
+    ): Boolean = db.withTransaction {
+        val lot = lots.byId(lotId) ?: return@withTransaction false
+        if (newQuantity < 0.0) return@withTransaction false
+        val available = lot.quantity ?: 0.0
+        val delta = newQuantity - available
+        if (delta == 0.0) return@withTransaction true
+        val now = clock()
+        movements.insert(
+            InventoryMovementEntity(
+                id = UUID.randomUUID().toString(),
+                lotId = lotId,
+                kind = MovementKind.ADJUSTMENT.name,
+                quantityDelta = delta,
+                unit = lot.unit,
+                note = note,
+                occurredAt = now,
+                reversesMovementId = reversesMovementId,
+            ),
+        )
+        lots.upsert(lot.copy(quantity = newQuantity, updatedAt = now))
+        true
+    }
+
+    suspend fun consumeExact(lotId: String, amount: Double): Boolean = db.withTransaction {
+        val lot = lots.byId(lotId) ?: return@withTransaction false
+        val available = lot.quantity ?: 0.0
+        if (amount <= 0.0 || amount > available) return@withTransaction false
+        val now = clock()
+        movements.insert(
+            InventoryMovementEntity(
+                id = UUID.randomUUID().toString(),
+                lotId = lotId,
+                kind = MovementKind.CONSUME.name,
+                quantityDelta = -amount,
+                unit = lot.unit,
+                occurredAt = now,
+            ),
+        )
+        lots.upsert(lot.copy(quantity = available - amount, updatedAt = now))
+        true
+    }
+
+    /** Adds stock to a lot, recorded as a purchase movement. */
+    suspend fun addStock(lotId: String, amount: Double) = db.withTransaction {
+        if (amount <= 0.0) return@withTransaction
+        val lot = lots.byId(lotId) ?: return@withTransaction
+        val now = clock()
+        movements.insert(
+            InventoryMovementEntity(
+                id = UUID.randomUUID().toString(),
+                lotId = lotId,
+                kind = MovementKind.PURCHASE.name,
+                quantityDelta = amount,
+                unit = lot.unit,
+                occurredAt = now,
+            ),
+        )
+        lots.upsert(lot.copy(quantity = (lot.quantity ?: 0.0) + amount, updatedAt = now))
     }
 
     suspend fun waste(lotId: String, amount: Double) = db.withTransaction {
@@ -383,14 +499,230 @@ class InventoryRepository(
     }
 
     /** Deletion is a tombstone: the row leaves every list, its history stays. */
-    suspend fun deleteLot(lotId: String) = db.withTransaction {
-        lots.softDelete(lotId, clock())
+    /**
+     * Deletes a lot and returns the movement that records the deletion, so the
+     * caller can offer an undo that reverses it visibly instead of quietly
+     * un-deleting (DEC-025: undo is a compensating movement, not a rewrite).
+     */
+    suspend fun deleteLot(lotId: String): String? = db.withTransaction {
+        val lot = lots.byId(lotId) ?: return@withTransaction null
+        val now = clock()
+        val movementId = UUID.randomUUID().toString()
+        val quantity = lot.quantity ?: 0.0
+        if (quantity > 0.0) {
+            movements.insert(
+                InventoryMovementEntity(
+                    id = movementId,
+                    lotId = lotId,
+                    kind = MovementKind.ADJUSTMENT.name,
+                    quantityDelta = -quantity,
+                    unit = lot.unit,
+                    note = "deleted",
+                    occurredAt = now,
+                ),
+            )
+        }
+        lots.softDelete(lotId, now)
+        movementId
     }
 
-    suspend fun deleteFood(foodId: String) = db.withTransaction {
+    /** Undo of a deletion: the lot comes back and a compensating movement records it. */
+    suspend fun restoreLot(lotId: String, reversesMovementId: String?) = db.withTransaction {
+        val lot = lots.byId(lotId) ?: return@withTransaction
         val now = clock()
+        lots.upsert(lot.copy(deletedAt = null, updatedAt = now))
+        val quantity = lot.quantity ?: 0.0
+        if (quantity > 0.0) {
+            movements.insert(
+                InventoryMovementEntity(
+                    id = UUID.randomUUID().toString(),
+                    lotId = lotId,
+                    kind = MovementKind.ADJUSTMENT.name,
+                    quantityDelta = quantity,
+                    unit = lot.unit,
+                    note = "undo delete",
+                    occurredAt = now,
+                    reversesMovementId = reversesMovementId,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Deletes a food and every lot of it, recording a removal movement per lot
+     * and returning them so the caller can offer an undo that reverses each one
+     * (DEC-025). The pair is lot id to the removal's movement id.
+     */
+    suspend fun deleteFood(foodId: String): List<Pair<String, String?>> = db.withTransaction {
+        val now = clock()
+        val removals = lots.activeForFood(foodId).map { lot ->
+            val movementId = UUID.randomUUID().toString()
+            val quantity = lot.quantity ?: 0.0
+            if (quantity > 0.0) {
+                movements.insert(
+                    InventoryMovementEntity(
+                        id = movementId,
+                        lotId = lot.id,
+                        kind = MovementKind.ADJUSTMENT.name,
+                        quantityDelta = -quantity,
+                        unit = lot.unit,
+                        note = "deleted",
+                        occurredAt = now,
+                    ),
+                )
+            }
+            lots.softDelete(lot.id, now)
+            lot.id to movementId
+        }
         foods.softDelete(foodId, now)
-        lots.activeForFood(foodId).forEach { lots.softDelete(it.id, now) }
+        removals
+    }
+
+    /** Undo of a food deletion: the food and its lots come back, each reversal linked. */
+    suspend fun restoreFood(foodId: String, removals: List<Pair<String, String?>>) = db.withTransaction {
+        val now = clock()
+        foods.byId(foodId)?.let { foods.upsert(it.copy(deletedAt = null, updatedAt = now)) }
+        removals.forEach { (lotId, movementId) ->
+            val lot = lots.byId(lotId) ?: return@forEach
+            lots.upsert(lot.copy(deletedAt = null, updatedAt = now))
+            val quantity = lot.quantity ?: 0.0
+            if (quantity > 0.0) {
+                movements.insert(
+                    InventoryMovementEntity(
+                        id = UUID.randomUUID().toString(),
+                        lotId = lotId,
+                        kind = MovementKind.ADJUSTMENT.name,
+                        quantityDelta = quantity,
+                        unit = lot.unit,
+                        note = "undo delete",
+                        occurredAt = now,
+                        reversesMovementId = movementId,
+                    ),
+                )
+            }
+        }
+    }
+
+    // ---------- places and categories the person defines ----------
+
+    /**
+     * Create a place. A blank name is refused, and so is a name that already
+     * exists once both are folded, because two identical rooms are a way to lose
+     * things rather than a way to organise them.
+     */
+    suspend fun createLocation(name: String): String? = db.withTransaction {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return@withTransaction null
+        val existing = locations.all().filter { it.deletedAt == null }
+        if (existing.any { sameName(it.key ?: "", trimmed) || sameName(it.name ?: "", trimmed) }) {
+            return@withTransaction null
+        }
+        val id = UUID.randomUUID().toString()
+        locations.upsert(
+            StorageLocationEntity(
+                id = id,
+                key = null,
+                name = trimmed,
+                sortOrder = (existing.maxOfOrNull { it.sortOrder } ?: 0) + 1,
+            ),
+        )
+        id
+    }
+
+    suspend fun renameLocation(id: String, name: String): Boolean = db.withTransaction {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return@withTransaction false
+        val target = locations.byId(id) ?: return@withTransaction false
+        if (target.key != null) return@withTransaction false // seeded places keep their label
+        locations.rename(id, trimmed)
+        true
+    }
+
+    /**
+     * Archive a place. The lots in it are moved to "no place" rather than deleted,
+     * so nothing is lost and nothing points at a room that no longer exists.
+     */
+    suspend fun archiveLocation(id: String): Boolean = db.withTransaction {
+        val target = locations.byId(id) ?: return@withTransaction false
+        if (target.key != null) return@withTransaction false
+        val now = clock()
+        lots.clearLocation(id, now)
+        locations.softDelete(id, now)
+        true
+    }
+
+    suspend fun createCategory(name: String): String? = db.withTransaction {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return@withTransaction null
+        val existing = categories.all().filter { it.deletedAt == null }
+        if (existing.any { sameName(it.key ?: "", trimmed) || sameName(it.name ?: "", trimmed) }) {
+            return@withTransaction null
+        }
+        val id = UUID.randomUUID().toString()
+        categories.upsert(
+            CategoryEntity(
+                id = id,
+                key = null,
+                name = trimmed,
+                sortOrder = (existing.maxOfOrNull { it.sortOrder } ?: 0) + 1,
+            ),
+        )
+        id
+    }
+
+    suspend fun renameCategory(id: String, name: String): Boolean = db.withTransaction {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return@withTransaction false
+        val target = categories.byId(id) ?: return@withTransaction false
+        if (target.key != null) return@withTransaction false
+        categories.rename(id, trimmed)
+        true
+    }
+
+    /** Archive a category. Foods filed under it keep their row and become unfiled. */
+    suspend fun archiveCategory(id: String): Boolean = db.withTransaction {
+        val target = categories.byId(id) ?: return@withTransaction false
+        if (target.key != null) return@withTransaction false
+        val now = clock()
+        foods.clearCategory(id, now)
+        categories.softDelete(id, now)
+        true
+    }
+
+    /**
+     * Undo of an archive. The place or category comes back, and whatever was
+     * unfiled when it was archived stays unfiled: putting things back where they
+     * were is a guess the app is not entitled to make.
+     */
+    suspend fun restoreLocation(id: String): Boolean = db.withTransaction {
+        val target = locations.byId(id) ?: return@withTransaction false
+        locations.upsert(target.copy(deletedAt = null, version = target.version + 1))
+        true
+    }
+
+    suspend fun restoreCategory(id: String): Boolean = db.withTransaction {
+        val target = categories.byId(id) ?: return@withTransaction false
+        categories.upsert(target.copy(deletedAt = null, version = target.version + 1))
+        true
+    }
+
+    /** The name of a place as the person would say it, for snapshotting. */
+    private suspend fun placeName(locationId: String?): String? {
+        if (locationId == null) return null
+        val row = locations.byId(locationId) ?: return null
+        return row.name ?: row.key
+    }
+
+    // ---------- outbox ----------
+
+    /** Movements the server has not acknowledged yet, oldest first. */
+    suspend fun pendingSync(limit: Int = 200): List<MovementRecord> =
+        movements.pendingSync(limit).map { it.toRecord() }
+
+    /** Acknowledge delivery. The rows stay: history is append-only, only the watermark moves. */
+    suspend fun markSynced(ids: List<String>) {
+        if (ids.isEmpty()) return
+        movements.markSynced(ids, clock())
     }
 
     // ---------- shopping ----------
@@ -451,17 +783,53 @@ class InventoryRepository(
         needs.forEach { addToShopping(listId, it.name, it.quantity, it.unit, it.foodId) }
     }
 
+    /**
+     * Edit one list entry. A blank name is refused rather than saved, because an
+     * unnamed row on a shopping list is a row nobody can act on.
+     */
+    suspend fun editShoppingItem(
+        itemId: String,
+        name: String,
+        quantity: Double?,
+        unit: MeasureUnit?,
+    ): Boolean = db.withTransaction {
+        if (name.isBlank()) return@withTransaction false
+        val item = shopping.itemById(itemId) ?: return@withTransaction false
+        shopping.updateItem(
+            id = itemId,
+            name = name.trim(),
+            quantity = quantity,
+            unit = unit?.code,
+            at = clock(),
+        )
+        true
+    }
+
     suspend fun toggleChecked(itemId: String) = db.withTransaction {
         val item = shopping.itemById(itemId) ?: return@withTransaction
         shopping.setChecked(itemId, !item.isChecked, clock())
     }
 
-    suspend fun removeShoppingItem(itemId: String) {
+    suspend fun removeShoppingItem(itemId: String): Boolean = db.withTransaction {
+        val item = shopping.itemById(itemId) ?: return@withTransaction false
         shopping.softDeleteItem(itemId, clock())
+        true
     }
 
-    suspend fun clearChecked(listId: String) {
-        shopping.clearChecked(listId)
+    /** Undo of removing a shopping item. Nothing was taken from stock, so no movement. */
+    suspend fun restoreShoppingItem(itemId: String) {
+        shopping.restoreItem(itemId, clock())
+    }
+
+    /**
+     * Clearing the purchased list is a soft delete, like every other removal here,
+     * so it can be undone. Returns the ids that were cleared, oldest list first.
+     */
+    suspend fun clearChecked(listId: String): List<String> {
+        val ids = shopping.checkedIds(listId)
+        val at = clock()
+        ids.forEach { shopping.softDeleteItem(it, at) }
+        return ids
     }
 
     /** Explicit conversion of a purchased item into stock. Never automatic. */
@@ -531,6 +899,7 @@ private fun LotWithFood.toEntry(): InventoryEntry = InventoryEntry(
     expiryDate = expiryDate?.let { LocalDate.parse(it) },
     locationKey = locationKey,
     locationName = locationName,
+    locationId = locationId,
     categoryId = categoryId,
     source = source?.let {
         runCatching { com.eyadmkv.pantryloop.domain.LotSource.valueOf(it) }
@@ -540,6 +909,7 @@ private fun LotWithFood.toEntry(): InventoryEntry = InventoryEntry(
     categoryName = categoryName,
     notes = notes,
     openedAt = openedAt,
+    createdAt = createdAt,
 )
 
 private fun FoodStockRow.toSummary(): FoodSummary = FoodSummary(
@@ -576,8 +946,12 @@ private fun InventoryMovementEntity.toRecord(): MovementRecord = MovementRecord(
     toState = toState?.let { StockState.valueOf(it) },
     fromLocationId = fromLocationId,
     toLocationId = toLocationId,
+    fromLocationName = fromLocationName,
+    toLocationName = toLocationName,
     note = note,
     occurredAt = occurredAt,
+    reversesMovementId = reversesMovementId,
+    clientMutationId = clientMutationId,
 )
 
 /** Raw table dump used by export and restore. */

@@ -1,6 +1,16 @@
 package com.eyadmkv.pantryloop.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import com.eyadmkv.pantryloop.domain.MeasureUnit
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
@@ -17,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -28,9 +39,12 @@ import com.eyadmkv.pantryloop.domain.ShoppingNeed
 import com.eyadmkv.pantryloop.ui.components.EmptyState
 import com.eyadmkv.pantryloop.ui.components.CardInset
 import com.eyadmkv.pantryloop.ui.components.IosCheck
+import com.eyadmkv.pantryloop.ui.components.IosActionSheet
+import com.eyadmkv.pantryloop.ui.components.IosChevron
 import com.eyadmkv.pantryloop.ui.components.IosLargeTitle
 import com.eyadmkv.pantryloop.ui.components.IosSeparator
 import com.eyadmkv.pantryloop.ui.components.SectionCard
+import com.eyadmkv.pantryloop.ui.components.SkeletonRow
 import com.eyadmkv.pantryloop.ui.components.SeparatorInset
 import com.eyadmkv.pantryloop.ui.components.iosPressable
 import com.eyadmkv.pantryloop.ui.components.iosTint
@@ -55,10 +69,13 @@ fun ShoppingScreen(
     onAddAllNeeds: () -> Unit,
     onConvert: (ShoppingItem) -> Unit,
     onClearChecked: () -> Unit,
+    onEditItem: (ShoppingItem, String, Double?, MeasureUnit?) -> Unit = { _, _, _, _ -> },
+    loaded: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
     var purchasedOpen by rememberSaveable { mutableStateOf(true) }
+    var editing by remember { mutableStateOf<ShoppingItem?>(null) }
     val colors = LocalPantryColors.current
 
     val unchecked = items.filter { !it.isChecked }
@@ -69,19 +86,7 @@ fun ShoppingScreen(
             title = stringResource(R.string.shopping_title),
             collapsedFraction = 0f,
             modifier = Modifier.statusBarsPadding(),
-        ) {
-            if (checked.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.shopping_clear_checked),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = iosTint(),
-                    modifier = Modifier
-                        .iosPressable(onClearChecked)
-                        .heightIn(min = 44.dp)
-                        .padding(horizontal = 8.dp, vertical = 12.dp),
-                )
-            }
-        }
+        ) {}
         Spacer(Modifier.height(8.dp))
         SectionCard {
             Row(
@@ -133,7 +138,17 @@ fun ShoppingScreen(
         Spacer(Modifier.height(16.dp))
 
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (needs.isNotEmpty()) {
+            if (!loaded) {
+                item(key = "skeleton") {
+                    SectionCard {
+                        repeat(5) { index ->
+                            if (index > 0) IosSeparator()
+                            SkeletonRow(height = 52.dp, leadingDot = true, trailing = false)
+                        }
+                    }
+                }
+            }
+            if (loaded && needs.isNotEmpty()) {
                 item(key = "needs-header") {
                     Surface(
                         color = colors.card,
@@ -169,7 +184,7 @@ fun ShoppingScreen(
                 }
             }
 
-            if (unchecked.isEmpty() && checked.isEmpty() && needs.isEmpty()) {
+            if (loaded && unchecked.isEmpty() && checked.isEmpty() && needs.isEmpty()) {
                 item {
                     EmptyState(
                         title = stringResource(R.string.shopping_empty_title),
@@ -188,6 +203,7 @@ fun ShoppingScreen(
                                 item = item,
                                 onToggle = { onToggle(item) },
                                 onRemove = { onRemove(item) },
+                                onEdit = { editing = item },
                                 onConvert = null,
                             )
                             if (index < unchecked.lastIndex) IosSeparator()
@@ -216,6 +232,18 @@ fun ShoppingScreen(
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        // The destructive action sits with the section it clears,
+                        // not at the top of the page where nothing near it explains
+                        // what it will take.
+                        Spacer(Modifier.size(Spacing.md))
+                        Text(
+                            text = stringResource(R.string.shopping_clear_checked),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .iosPressable(onClearChecked)
+                                .padding(vertical = 4.dp),
+                        )
                     }
                 }
                 if (purchasedOpen) {
@@ -226,6 +254,7 @@ fun ShoppingScreen(
                                     item = item,
                                     onToggle = { onToggle(item) },
                                     onRemove = { onRemove(item) },
+                                    onEdit = { editing = item },
                                     onConvert = { onConvert(item) },
                                 )
                                 if (index < checked.lastIndex) IosSeparator()
@@ -250,6 +279,7 @@ private fun ShoppingRow(
     onToggle: () -> Unit,
     onRemove: () -> Unit,
     onConvert: (() -> Unit)?,
+    onEdit: () -> Unit = {},
 ) {
     Row(
         modifier = Modifier
@@ -258,8 +288,21 @@ private fun ShoppingRow(
             .padding(start = Spacing.sm, end = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IosCheck(checked = item.isChecked, onToggle = onToggle)
-        Column(modifier = Modifier.weight(1f)) {
+        IosCheck(
+            checked = item.isChecked,
+            onToggle = onToggle,
+            modifier = Modifier.testTag("shopping-check"),
+        )
+        // 16dp between the ring and the first letter, measured ink to ink. The
+        // ring is 22dp inside a 24dp box, so 13dp here lands at 16.
+        Spacer(Modifier.width(13.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                // Tapping the words edits them; the checkbox keeps its own tap.
+                .iosPressable(onEdit)
+                .padding(vertical = 8.dp),
+        ) {
             Text(
                 text = item.name,
                 style = MaterialTheme.typography.bodyLarge,
@@ -290,7 +333,11 @@ private fun ShoppingRow(
             }
         }
         IconButton(onClick = onRemove) {
-            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.action_delete))
+            Icon(
+                Icons.Outlined.Delete,
+                contentDescription = stringResource(R.string.action_delete),
+                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.75f),
+            )
         }
     }
 }
@@ -323,5 +370,181 @@ private fun NeedRow(need: ShoppingNeed, onAdd: () -> Unit) {
         IconButton(onClick = onAdd) {
             Icon(Icons.Outlined.Add, contentDescription = stringResource(R.string.shopping_add))
         }
+    }
+}
+
+/** Edit one list entry: its name, and how much of it. */
+@Composable
+internal fun EditShoppingItemSheet(
+    item: ShoppingItem,
+    onDismiss: () -> Unit,
+    onSave: (String, Double?, MeasureUnit?) -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            EditShoppingItemSheetContent(item = item, onDismiss = onDismiss, onSave = onSave)
+        }
+    }
+}
+
+/** The sheet itself, without the dialog, so the render harness can capture it. */
+@Composable
+internal fun EditShoppingItemSheetContent(
+    item: ShoppingItem,
+    onDismiss: () -> Unit,
+    onSave: (String, Double?, MeasureUnit?) -> Unit,
+) {
+    val colors = LocalPantryColors.current
+    var name by remember(item.id) { mutableStateOf(item.name) }
+    var quantity by remember(item.id) {
+        mutableStateOf(item.quantity?.let { com.eyadmkv.pantryloop.domain.InventoryEntry.formatQuantity(it) } ?: "")
+    }
+    var unit by remember(item.id) { mutableStateOf(item.unit) }
+    var unitMenuOpen by remember { mutableStateOf(false) }
+    val parsed = quantity.replace(',', '.').toDoubleOrNull()
+    val valid = name.isNotBlank()
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .background(colors.card)
+                    .navigationBarsPadding()
+                    .padding(bottom = 16.dp),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.separator),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = iosTint(),
+                        modifier = Modifier
+                            .iosPressable(onDismiss)
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.shopping_edit_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = stringResource(R.string.action_save),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (valid) iosTint() else iosTint().copy(alpha = 0.4f),
+                        modifier = Modifier
+                            .iosPressable { if (valid) onSave(name.trim(), parsed, unit) }
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                    )
+                }
+                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                    Text(
+                        text = stringResource(R.string.field_name),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    BasicTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        cursorBrush = SolidColor(iosTint()),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp)
+                            .padding(vertical = 8.dp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.separator),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = stringResource(R.string.field_quantity),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicTextField(
+                            value = quantity,
+                            onValueChange = { quantity = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            cursorBrush = SolidColor(iosTint()),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 44.dp)
+                                .padding(vertical = 8.dp),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .iosPressable { unitMenuOpen = true }
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = unit?.let { unitLabel(it) } ?: "",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = iosTint(),
+                            )
+                            Spacer(Modifier.size(4.dp))
+                            IosChevron(tint = iosTint())
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(colors.separator),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
+
+    if (unitMenuOpen) {
+        IosActionSheet(
+            title = stringResource(R.string.field_unit),
+            options = MeasureUnit.entries.map { option ->
+                unitLabel(option) to {
+                    unit = option
+                    unitMenuOpen = false
+                }
+            },
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { unitMenuOpen = false },
+            selectedIndex = unit?.let { MeasureUnit.entries.indexOf(it) },
+        )
     }
 }

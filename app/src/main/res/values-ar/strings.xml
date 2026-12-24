@@ -34,7 +34,7 @@
     <string name="expiry_expired">منتهي</string>
     <string name="expiry_soon">قارب على الانتهاء</string>
     <string name="expiry_today">اليوم</string>
-    <string name="expiry_tomorrow">غدًا</string>
+    <string name="expiry_tomorrow">يوم واحد</string>
     <string name="expiry_in_days">%1$d أيام</string>
     <string name="details_expires">ينتهي %1$s</string>
     <string name="details_place">المكان</string>
@@ -46,7 +46,29 @@
     <string name="inventory_title">المخزون</string>
     <string name="inventory_search_hint">ابحث عن صنف</string>
     <string name="filter_all">الكل</string>
-    <string name="filter_use_soon">استخدم قريبًا</string>
+    <string name="filter_use_soon">قريبًا</string>
+    <string name="filter_title">تصفية</string>
+    <string name="filter_count">تصفية · %1$d</string>
+    <string name="filter_group_place">المكان</string>
+    <string name="filter_group_tracking">التتبع</string>
+    <string name="filter_group_status">الحالة</string>
+    <string name="location_all">كل الأماكن</string>
+    <string name="filter_clear_all">مسح التصفية</string>
+    <string name="filter_selected">محدّد</string>
+    <!-- update -->
+    <string name="update_title_behind">يلزم تحديث</string>
+    <string name="update_body_behind">لديك &#x2066;%1$s&#x2069;. هذه النسخة تحتاج &#x2066;%2$s&#x2069;.</string>
+    <string name="update_action_get">افتح الإصدارات</string>
+    <string name="update_title_current">محدّث</string>
+    <string name="update_body_current">لديك &#x2066;%1$s&#x2069;، أحدث نسخة.</string>
+    <string name="update_action_continue">متابعة</string>
+    <string name="update_action_disable">لا تتحقق من التحديثات</string>
+    <string name="settings_reminders_blocked">أندرويد لا يعرض إشعارات هذا التطبيق، فلن تظهر التذكيرات.</string>
+    <string name="action_open_settings">افتح الإعدادات</string>
+    <string name="settings_check_updates">التحقق من التحديثات</string>
+    <string name="settings_check_updates_desc">يبحث عن نسخة أحدث ويعرض رابطًا إن وجدها.</string>
+    <string name="update_available">%1$s متاحة</string>
+    <string name="update_row_title">النسخة</string>
     <string name="empty_inventory_title">لا يوجد شيء هنا بعد</string>
     <string name="empty_inventory_body">أضف ما في مطبخك.</string>
     <string name="empty_search_title">لا توجد أصناف مطابقة</string>
@@ -64,6 +86,13 @@
     <string name="shopping_purchased">تم شراؤه (%1$d)</string>
     <string name="shopping_convert">أضف إلى المخزون</string>
     <string name="shopping_clear_checked">مسح المشترى</string>
+    <plurals name="shopping_cleared">
+        <item quantity="one">تم مسح صنف مشترى واحد</item>
+        <item quantity="two">تم مسح صنفين مشتريين</item>
+        <item quantity="few">تم مسح %1$s أصناف مشتراة</item>
+        <item quantity="many">تم مسح %1$s صنفًا مشترى</item>
+        <item quantity="other">تم مسح %1$s صنف مشترى</item>
+    </plurals>
     <string name="need_out">نفد من المخزون</string>
     <string name="need_low">قارب على النفاد</string>
     <string name="need_missing">غير موجود في المخزون</string>
@@ -71,9 +100,13 @@
     <!-- home -->
     <string name="workspace_personal">شخصي</string>
     <string name="workspace_local_only">محلي على هذا الجهاز</string>
-    <string name="home_summary">%1$d منتهي · %2$d ينتهي قريبًا · %3$d نفد</string>
+    <string name="home_summary">%1$s منتهي · %2$s ينتهي قريبًا · %3$s نفد</string>
+    <string name="home_summary_expired">%1$s منتهي</string>
+    <string name="home_summary_soon">%1$s ينتهي قريبًا</string>
+    <string name="home_summary_out">%1$s نفد</string>
     <string name="home_attention">يحتاج انتباهك</string>
     <string name="home_nothing_attention">لا شيء يحتاج انتباهك الآن</string>
+    <string name="home_more_attention">%1$s صنف آخر</string>
     <string name="home_nothing_attention_body">لا أصناف منتهية ولا شيء على وشك النفاد.</string>
     <string name="home_shopping_preview">التسوق</string>
     <string name="home_shopping_detail">%1$d في القائمة · %2$d مقترح</string>
@@ -128,6 +161,10 @@
     <string name="window_days">%1$d أيام</string>
     <string name="settings_reminders">تذكيرات الانتهاء</string>
     <string name="settings_reminders_desc">تذكير لكل صنف، في اليوم الذي يدخل فيه نافذة التنبيه.</string>
+    <string name="settings_account">الحساب</string>
+    <string name="settings_account_local">بلا حساب. كل شيء يبقى على هذا الجهاز. المزامنة والمشاركة العائلية تحتاجان حسابًا، ولا يوجد حساب بعد.</string>
+    <string name="workspace_household">عائلي</string>
+    <string name="workspace_active">على هذا الجهاز</string>
     <string name="settings_data">البيانات</string>
     <string name="settings_export">تصدير JSON</string>
     <string name="settings_restore">استعادة JSON</string>
@@ -146,6 +183,9 @@
     <string name="scan_permission_needed">الكاميرا متوقفة</string>
     <string name="scan_permission_body">يمكنك المسح بالكاميرا أو كتابة الرقم. الكتابة تعمل دائمًا.</string>
     <string name="scan_grant">السماح بالكاميرا</string>
+    <string name="scan_open_settings">افتح الإعدادات</string>
+    <string name="scan_permission_blocked_title">الكاميرا محظورة</string>
+    <string name="scan_permission_blocked_body">أوقفت الكاميرا لهذا التطبيق، فلن يطلبها أندرويد مرة أخرى. افتح الإعدادات للسماح بها، أو اكتب الرقم. الكتابة تعمل دائمًا.</string>
     <string name="scan_manual_hint">رقم الباركود</string>
     <string name="scan_lookup">بحث</string>
     <string name="scan_looking">جارٍ البحث…</string>
@@ -238,4 +278,157 @@
     <string name="field_leftover_hint">طعام مطهو تحتفظ به، بتاريخ تحضيره.</string>
     <string name="loading">جارٍ تحميل مخزونك…</string>
     <string name="location_other">بدون مكان</string>
+    <string name="sort_urgency">الأولوية</string>
+    <string name="sort_name">الاسم</string>
+    <string name="sort_recent">أضيف حديثًا</string>
+    <string name="sort_expiry">تاريخ الانتهاء</string>
+    <string name="step_add">أضف واحدًا</string>
+    <string name="consume_amount">اسحب كمية</string>
+    <string name="consume_more_than_available">المتوفر %1$s فقط. أدخل هذا أو أقل.</string>
+    <string name="sort_by">ترتيب حسب</string>
+    <string name="settings_category">الفئة</string>
+    <string name="consume_title">مقدار الاستهلاك</string>
+    <string name="consume_result">يتبقى %1$s بعد ذلك</string>
+    <string name="consume_over">المتوفر %1$s فقط. أدخل هذا أو أقل.</string>
+    <string name="consume_confirm">استهلك</string>
+    <string name="consume_amount_label">المقدار</string>
+    <string name="restored_item">تمت استعادة %1$s</string>
+    <string name="removed_from_list">تمت إزالة %1$s</string>
+    <string name="adjusted_to">تم الجرد: %1$s</string>
+    <string name="adjust_invalid">%1$s ليس عدداً صالحاً</string>
+    <string name="adjust_title">ضبط العدد</string>
+    <string name="adjust_label">العدد بعد الجرد</string>
+    <string name="adjust_save">حفظ</string>
+    <string name="adjust_result">%1$s من الآن</string>
+    <string name="waste_recorded">تم تسجيل %1$s كإتلاف</string>
+    <string name="waste_title">تسجيل إتلاف</string>
+    <string name="waste_confirm">تسجيل</string>
+    <string name="waste_label">الكمية التالفة</string>
+    <string name="waste_result">يتبقى %1$s</string>
+    <string name="waste_invalid">أدخل كمية أكبر من صفر</string>
+    <string name="add_another_batch">دفعة أخرى من %1$s. تُضاف إلى ما لديك.</string>
+    <string name="scan_offline">لا يوجد اتصال</string>
+    <string name="scan_offline_body">البحث بالباركود يحتاج إلى الإنترنت. كل ما حفظته موجود، ويمكنك إضافة هذا الصنف بالاسم الآن.</string>
+    <string name="scan_retry">إعادة المحاولة</string>
+    <string name="scan_add_by_name">إضافته بالاسم</string>
+    <string name="shopping_edit_title">تعديل الصنف</string>
+
+    <!-- places and categories in Settings -->
+    <string name="action_done">تم</string>
+    <string name="settings_places">الأماكن</string>
+    <string name="settings_categories">الفئات</string>
+    <string name="manage_new_place">مكان جديد</string>
+    <string name="manage_new_category">فئة جديدة</string>
+    <string name="manage_place_title">مكان</string>
+    <string name="manage_category_title">فئة</string>
+    <string name="manage_place_contents">ما بداخله</string>
+    <string name="manage_category_contents">ما يندرج هنا</string>
+    <string name="manage_place_empty">فارغ</string>
+    <string name="manage_place_empty_list">لا شيء في هذا المكان بعد.</string>
+    <string name="manage_category_empty">فارغ</string>
+    <string name="manage_category_empty_list">لا شيء يندرج هنا بعد.</string>
+    <string name="manage_name_refused">هذا الاسم مستخدم بالفعل.</string>
+    <string name="manage_built_in">مدمج. لا يمكن تغيير اسمه أو أرشفته.</string>
+    <string name="manage_archive_place">أرشفة هذا المكان</string>
+    <string name="manage_archive_category">أرشفة هذه الفئة</string>
+    <string name="place_archived">تمت أرشفة %1$s</string>
+    <string name="category_archived">تمت أرشفة %1$s</string>
+    <string name="manage_added">أُضيف %1$s</string>
+    <string name="manage_renamed">تمت التسمية %1$s</string>
+    <plurals name="manage_item_count">
+        <item quantity="zero">لا عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصران</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصرًا</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <plurals name="manage_archive_place_hint">
+        <item quantity="zero">لن يتأثر أي عنصر.</item>
+        <item quantity="one">عنصر واحد سيبقى بلا مكان.</item>
+        <item quantity="two">عنصران سيبقيان بلا مكان.</item>
+        <item quantity="few">%1$d عناصر ستبقى بلا مكان.</item>
+        <item quantity="many">%1$d عنصرًا سيبقى بلا مكان.</item>
+        <item quantity="other">%1$d عنصر سيبقى بلا مكان.</item>
+    </plurals>
+    <plurals name="manage_archive_category_hint">
+        <item quantity="zero">لن يتأثر أي عنصر.</item>
+        <item quantity="one">عنصر واحد سيبقى بلا فئة.</item>
+        <item quantity="two">عنصران سيبقيان بلا فئة.</item>
+        <item quantity="few">%1$d عناصر ستبقى بلا فئة.</item>
+        <item quantity="many">%1$d عنصرًا سيبقى بلا فئة.</item>
+        <item quantity="other">%1$d عنصر سيبقى بلا فئة.</item>
+    </plurals>
+
+    <!-- expiry sheet -->
+    <string name="expiry_sheet_title">تاريخ الانتهاء</string>
+    <string name="expiry_none_short">بلا تاريخ</string>
+    <string name="expiry_meaning_today">اليوم</string>
+    <string name="expiry_meaning_tomorrow">غدًا</string>
+    <string name="expiry_meaning_yesterday">أمس</string>
+    <string name="expiry_quick_today">اليوم</string>
+    <string name="expiry_quick_tomorrow">غدًا</string>
+    <string name="expiry_quick_in3">بعد 3 أيام</string>
+    <string name="expiry_quick_in7">بعد أسبوع</string>
+    <string name="expiry_pick_other">اختيار تاريخ آخر</string>
+    <string name="expiry_clear">مسح التاريخ</string>
+    <plurals name="expiry_meaning_in">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">بعد يوم واحد</item>
+        <item quantity="two">بعد يومين</item>
+        <item quantity="few">بعد %1$d أيام</item>
+        <item quantity="many">بعد %1$d يومًا</item>
+        <item quantity="other">بعد %1$d يوم</item>
+    </plurals>
+    <plurals name="expiry_meaning_ago">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">منذ يوم واحد</item>
+        <item quantity="two">منذ يومين</item>
+        <item quantity="few">منذ %1$d أيام</item>
+        <item quantity="many">منذ %1$d يومًا</item>
+        <item quantity="other">منذ %1$d يوم</item>
+    </plurals>
+    <plurals name="place_archived">
+        <item quantity="zero">تمت أرشفة %1$s. لم يكن فيه شيء.</item>
+        <item quantity="one">تمت أرشفة %1$s. عنصره الوحيد أصبح بلا مكان.</item>
+        <item quantity="two">تمت أرشفة %1$s. عنصراه أصبحا بلا مكان.</item>
+        <item quantity="few">تمت أرشفة %1$s. %2$d عناصر أصبحت بلا مكان.</item>
+        <item quantity="many">تمت أرشفة %1$s. %2$d عنصرًا أصبحت بلا مكان.</item>
+        <item quantity="other">تمت أرشفة %1$s. %2$d عنصر أصبحت بلا مكان.</item>
+    </plurals>
+    <string name="place_archived_empty">تمت أرشفة %1$s. لم يكن فيه شيء.</string>
+
+    <string name="calendar_previous_month">الشهر السابق</string>
+    <string name="calendar_next_month">الشهر التالي</string>
+    <string name="calendar_show_hijri">عرض التواريخ الهجرية</string>
+    <string name="calendar_show_gregorian">عرض التواريخ الميلادية</string>
+    <string name="calendar_selected">مختار</string>
+
+    <!-- Home-screen widget -->
+    <string name="widget_description">ما يحتاج انتباهك، بنظرة واحدة</string>
+    <string name="widget_all_clear">لا شيء يحتاج انتباهك</string>
+    <string name="widget_expiring_soon">قرب ينتهي</string>
+    <plurals name="widget_more">
+        <item quantity="one">صنف آخر</item>
+        <item quantity="two">صنفان آخران</item>
+        <item quantity="few">%1$s أصناف أخرى</item>
+        <item quantity="many">%1$s صنفًا آخر</item>
+        <item quantity="other">%1$s صنف آخر</item>
+    </plurals>
+    <plurals name="widget_pantry_total">
+        <item quantity="zero">المخزن فاضي</item>
+        <item quantity="one">صنف واحد في المخزن</item>
+        <item quantity="two">صنفان في المخزن</item>
+        <item quantity="few">%1$s أصناف في المخزن</item>
+        <item quantity="many">%1$s صنفًا في المخزن</item>
+        <item quantity="other">%1$s صنف في المخزن</item>
+    </plurals>
+    <plurals name="widget_attention">
+        <item quantity="zero">لا أصناف تحتاج انتباهك</item>
+        <item quantity="one">صنف واحد يحتاج انتباهك</item>
+        <item quantity="two">صنفان يحتاجان انتباهك</item>
+        <item quantity="few">%1$s أصناف تحتاج انتباهك</item>
+        <item quantity="many">%1$s صنفًا يحتاج انتباهك</item>
+        <item quantity="other">%1$s صنف يحتاج انتباهك</item>
+    </plurals>
 </resources>

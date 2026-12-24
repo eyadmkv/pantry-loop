@@ -34,7 +34,7 @@
     <string name="expiry_expired">Expired</string>
     <string name="expiry_soon">Expiring soon</string>
     <string name="expiry_today">Today</string>
-    <string name="expiry_tomorrow">Tomorrow</string>
+    <string name="expiry_tomorrow">1 day</string>
     <string name="expiry_in_days">%1$d days</string>
     <string name="details_expires">Expires %1$s</string>
     <string name="details_place">Place</string>
@@ -46,7 +46,29 @@
     <string name="inventory_title">Inventory</string>
     <string name="inventory_search_hint">Search food</string>
     <string name="filter_all">All</string>
-    <string name="filter_use_soon">Use soon</string>
+    <string name="filter_use_soon">Soon</string>
+    <string name="filter_title">Filter</string>
+    <string name="filter_count">Filter · %1$d</string>
+    <string name="filter_group_place">Place</string>
+    <string name="filter_group_tracking">Tracking</string>
+    <string name="filter_group_status">Status</string>
+    <string name="location_all">All places</string>
+    <string name="filter_clear_all">Clear filters</string>
+    <string name="filter_selected">Selected</string>
+    <!-- update -->
+    <string name="update_title_behind">Update needed</string>
+    <string name="update_body_behind">You have %1$s. This version needs %2$s.</string>
+    <string name="update_action_get">Open releases</string>
+    <string name="update_title_current">Up to date</string>
+    <string name="update_body_current">You have %1$s, the newest version.</string>
+    <string name="update_action_continue">Continue</string>
+    <string name="update_action_disable">Don\'t check for updates</string>
+    <string name="settings_reminders_blocked">Android is not showing notifications for this app, so reminders will not appear.</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="settings_check_updates_desc">Looks for a newer version and shows a link when there is one.</string>
+    <string name="update_available">%1$s available</string>
+    <string name="update_row_title">Version</string>
     <string name="empty_inventory_title">Nothing here yet</string>
     <string name="empty_inventory_body">Add what is in your kitchen.</string>
     <string name="empty_search_title">No items match</string>
@@ -64,6 +86,10 @@
     <string name="shopping_purchased">Purchased (%1$d)</string>
     <string name="shopping_convert">Add to inventory</string>
     <string name="shopping_clear_checked">Clear purchased</string>
+    <plurals name="shopping_cleared">
+        <item quantity="one">%1$s purchased item cleared</item>
+        <item quantity="other">%1$s purchased items cleared</item>
+    </plurals>
     <string name="need_out">Out of stock</string>
     <string name="need_low">Running low</string>
     <string name="need_missing">Not in inventory</string>
@@ -71,9 +97,13 @@
     <!-- home -->
     <string name="workspace_personal">Personal</string>
     <string name="workspace_local_only">Local to this device</string>
-    <string name="home_summary">%1$d expired · %2$d expiring soon · %3$d out</string>
+    <string name="home_summary">%1$s expired · %2$s expiring soon · %3$s out</string>
+    <string name="home_summary_expired">%1$s expired</string>
+    <string name="home_summary_soon">%1$s expiring soon</string>
+    <string name="home_summary_out">%1$s out</string>
     <string name="home_attention">Needs attention</string>
     <string name="home_nothing_attention">Nothing needs attention right now</string>
+    <string name="home_more_attention">%1$s more</string>
     <string name="home_nothing_attention_body">No expired items, nothing running out.</string>
     <string name="home_shopping_preview">Shopping</string>
     <string name="home_shopping_detail">%1$d on the list · %2$d suggested</string>
@@ -128,6 +158,10 @@
     <string name="window_days">%1$d days</string>
     <string name="settings_reminders">Expiry reminders</string>
     <string name="settings_reminders_desc">One reminder per item, the day it enters the warning window.</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_account_local">No account. Everything stays on this device. Sync and household sharing need an account, and there is none yet.</string>
+    <string name="workspace_household">Household</string>
+    <string name="workspace_active">This device</string>
     <string name="settings_data">Data</string>
     <string name="settings_export">Export JSON</string>
     <string name="settings_restore">Restore JSON</string>
@@ -146,6 +180,9 @@
     <string name="scan_permission_needed">Camera is off</string>
     <string name="scan_permission_body">You can scan a barcode with the camera, or type the number. Typing always works.</string>
     <string name="scan_grant">Allow camera</string>
+    <string name="scan_open_settings">Open settings</string>
+    <string name="scan_permission_blocked_title">Camera is blocked</string>
+    <string name="scan_permission_blocked_body">You turned the camera off for this app, so Android will not ask again. Open settings to allow it, or type the number. Typing always works.</string>
     <string name="scan_manual_hint">Barcode number</string>
     <string name="scan_lookup">Look up</string>
     <string name="scan_looking">Looking up…</string>
@@ -222,4 +259,122 @@
     <string name="field_leftover_hint">Cooked food you are keeping, with the date you made it.</string>
     <string name="loading">Loading your pantry…</string>
     <string name="location_other">No place</string>
+    <string name="sort_urgency">Urgency</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_recent">Recently added</string>
+    <string name="sort_expiry">Expiry date</string>
+    <string name="step_add">Add one</string>
+    <string name="consume_amount">Consume amount</string>
+    <string name="consume_more_than_available">You only have %1$s. Enter that or less.</string>
+    <string name="sort_by">Sort by</string>
+    <string name="settings_category">Category</string>
+    <string name="consume_title">Consume amount</string>
+    <string name="consume_result">%1$s left after this</string>
+    <string name="consume_over">You only have %1$s. Enter that or less.</string>
+    <string name="consume_confirm">Consume</string>
+    <string name="consume_amount_label">Amount</string>
+    <string name="restored_item">Restored %1$s</string>
+    <string name="removed_from_list">Removed %1$s</string>
+    <string name="adjusted_to">Counted as %1$s</string>
+    <string name="adjust_invalid">%1$s is not a valid count</string>
+    <string name="adjust_title">Adjust count</string>
+    <string name="adjust_label">Counted amount</string>
+    <string name="adjust_save">Save</string>
+    <string name="adjust_result">%1$s from now</string>
+    <string name="waste_recorded">Recorded %1$s as waste</string>
+    <string name="waste_title">Record waste</string>
+    <string name="waste_confirm">Record</string>
+    <string name="waste_label">Wasted amount</string>
+    <string name="waste_result">%1$s left after this</string>
+    <string name="waste_invalid">Enter an amount above zero</string>
+    <string name="add_another_batch">Another batch of %1$s. It sits alongside what you already have.</string>
+    <string name="scan_offline">No connection</string>
+    <string name="scan_offline_body">Looking up a barcode needs the internet. Everything you have saved is still here, and you can add this item by name right now.</string>
+    <string name="scan_retry">Try again</string>
+    <string name="scan_add_by_name">Add it by name</string>
+    <string name="shopping_edit_title">Edit item</string>
+
+    <!-- places and categories in Settings -->
+    <string name="action_done">Done</string>
+    <string name="settings_places">Places</string>
+    <string name="settings_categories">Categories</string>
+    <string name="manage_new_place">New place</string>
+    <string name="manage_new_category">New category</string>
+    <string name="manage_place_title">Place</string>
+    <string name="manage_category_title">Category</string>
+    <string name="manage_place_contents">What is in it</string>
+    <string name="manage_category_contents">What is filed here</string>
+    <string name="manage_place_empty">Empty</string>
+    <string name="manage_place_empty_list">Nothing is in this place yet.</string>
+    <string name="manage_category_empty">Empty</string>
+    <string name="manage_category_empty_list">Nothing is filed here yet.</string>
+    <string name="manage_name_refused">That name is already in use.</string>
+    <string name="manage_built_in">Built in. It cannot be renamed or archived.</string>
+    <string name="manage_archive_place">Archive this place</string>
+    <string name="manage_archive_category">Archive this category</string>
+    <string name="place_archived">%1$s archived</string>
+    <string name="category_archived">%1$s archived</string>
+    <string name="manage_added">%1$s added</string>
+    <string name="manage_renamed">Renamed to %1$s</string>
+    <plurals name="manage_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="manage_archive_place_hint">
+        <item quantity="one">%1$d item will have no place.</item>
+        <item quantity="other">%1$d items will have no place.</item>
+    </plurals>
+    <plurals name="manage_archive_category_hint">
+        <item quantity="one">%1$d item will have no category.</item>
+        <item quantity="other">%1$d items will have no category.</item>
+    </plurals>
+
+    <!-- expiry sheet -->
+    <string name="expiry_sheet_title">Expiry</string>
+    <string name="expiry_none_short">No date</string>
+    <string name="expiry_meaning_today">Today</string>
+    <string name="expiry_meaning_tomorrow">Tomorrow</string>
+    <string name="expiry_meaning_yesterday">Yesterday</string>
+    <string name="expiry_quick_today">Today</string>
+    <string name="expiry_quick_tomorrow">Tomorrow</string>
+    <string name="expiry_quick_in3">In 3 days</string>
+    <string name="expiry_quick_in7">In a week</string>
+    <string name="expiry_pick_other">Pick a date</string>
+    <string name="expiry_clear">Clear date</string>
+    <plurals name="expiry_meaning_in">
+        <item quantity="one">%1$d day from now</item>
+        <item quantity="other">%1$d days from now</item>
+    </plurals>
+    <plurals name="expiry_meaning_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <plurals name="place_archived">
+        <item quantity="one">%1$s archived. Its %2$d item now has no place.</item>
+        <item quantity="other">%1$s archived. Its %2$d items now have no place.</item>
+    </plurals>
+    <string name="place_archived_empty">%1$s archived. Nothing was in it.</string>
+
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_show_hijri">Show Hijri dates</string>
+    <string name="calendar_show_gregorian">Show Gregorian dates</string>
+    <string name="calendar_selected">chosen</string>
+
+    <!-- Home-screen widget -->
+    <string name="widget_description">What needs attention, at a glance</string>
+    <string name="widget_all_clear">Nothing needs attention</string>
+    <string name="widget_expiring_soon">Expiring soon</string>
+    <plurals name="widget_more">
+        <item quantity="one">%1$s more</item>
+        <item quantity="other">%1$s more</item>
+    </plurals>
+    <plurals name="widget_pantry_total">
+        <item quantity="one">%1$s item in the pantry</item>
+        <item quantity="other">%1$s items in the pantry</item>
+    </plurals>
+    <plurals name="widget_attention">
+        <item quantity="one">%1$s item needs attention</item>
+        <item quantity="other">%1$s items need attention</item>
+    </plurals>
 </resources>

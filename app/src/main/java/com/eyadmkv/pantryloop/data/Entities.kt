@@ -6,12 +6,28 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Room tables for the local-only slice of engineering/data-model.md.
+ * Room tables for engineering/data-model.md.
  *
- * Names and columns follow the document where this slice touches them. Sync
- * metadata (version, workspace, outbox) is deliberately absent: there is no
- * server in this build, and inventing one would misrepresent the product.
+ * Every user-owned table is scoped to a workspace, and every synchronised row
+ * carries a server-assigned version and a tombstone, which is what the sync
+ * protocol needs (sync-protocol.md §4, §9). This build still ships a single
+ * local workspace; the schema no longer assumes that is the only possibility.
  */
+
+/** The workspace a fresh install creates for itself (DEC-007, DEC-013). */
+const val LOCAL_WORKSPACE_ID = "ws-local"
+
+@Entity(tableName = "workspaces")
+data class WorkspaceEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    /** personal or household (data-model.md §3.2). */
+    val type: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Long = 0,
+    val deletedAt: Long? = null,
+)
 
 @Entity(tableName = "categories")
 data class CategoryEntity(
@@ -21,6 +37,10 @@ data class CategoryEntity(
     /** Name for user-defined categories. */
     val name: String? = null,
     val sortOrder: Int,
+    val workspaceId: String = LOCAL_WORKSPACE_ID,
+    val version: Long = 0,
+    /** Archived rather than deleted: a food filed here keeps its history. */
+    val deletedAt: Long? = null,
 )
 
 @Entity(
@@ -47,6 +67,8 @@ data class FoodEntity(
     val updatedAt: Long,
     /** Tombstone. Deleted food definitions disappear from the app but keep their history. */
     val deletedAt: Long? = null,
+    val workspaceId: String = LOCAL_WORKSPACE_ID,
+    val version: Long = 0,
 )
 
 @Entity(
@@ -83,6 +105,8 @@ data class InventoryLotEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,
+    val workspaceId: String = LOCAL_WORKSPACE_ID,
+    val version: Long = 0,
 )
 
 @Entity(
@@ -109,9 +133,30 @@ data class InventoryMovementEntity(
     /** Transfer movements record where the lot came from and went to. */
     val fromLocationId: String? = null,
     val toLocationId: String? = null,
+    /**
+     * The place names as they were when the movement was written. A movement has
+     * to be a complete record of what happened, not a pointer into a table whose
+     * rows can be renamed or archived later.
+     */
+    val fromLocationName: String? = null,
+    val toLocationName: String? = null,
     val note: String? = null,
     val occurredAt: Long,
     val reversesMovementId: String? = null,
+    val workspaceId: String = LOCAL_WORKSPACE_ID,
+    val version: Long = 0,
+    /**
+     * Idempotency key: the same movement delivered twice must not apply twice.
+     * Every movement gets one at creation, so a retry after a dropped response
+     * carries the same key rather than minting a second movement on the server.
+     */
+    val clientMutationId: String? = java.util.UUID.randomUUID().toString(),
+    /**
+     * When the server acknowledged this movement. Null means it is still in the
+     * outbox. The outbox is this column, not a second table: a movement is the
+     * unit a sync sends, so a copy of it would be one more thing to keep true.
+     */
+    val syncedAt: Long? = null,
 )
 
 @Entity(tableName = "locations")
@@ -122,6 +167,10 @@ data class StorageLocationEntity(
     /** Name for user-defined locations. */
     val name: String? = null,
     val sortOrder: Int,
+    val workspaceId: String = LOCAL_WORKSPACE_ID,
+    val version: Long = 0,
+    /** Archived rather than deleted: lots keep their history and their movements. */
+    val deletedAt: Long? = null,
 )
 
 @Entity(tableName = "shopping_lists")
@@ -130,6 +179,9 @@ data class ShoppingListEntity(
     val name: String,
     val createdAt: Long,
     val updatedAt: Long,
+    val deletedAt: Long? = null,
+    val workspaceId: String = LOCAL_WORKSPACE_ID,
+    val version: Long = 0,
 )
 
 @Entity(
@@ -155,6 +207,8 @@ data class ShoppingListItemEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,
+    val workspaceId: String = LOCAL_WORKSPACE_ID,
+    val version: Long = 0,
 )
 
 /** Projection: a lot with its food, category and location, for the inventory list. */
@@ -174,6 +228,7 @@ data class LotWithFood(
     val locationKey: String?,
     val locationName: String?,
     val source: String?,
+    val createdAt: Long,
     val categoryId: String?,
     val categoryKey: String?,
     val categoryName: String?,

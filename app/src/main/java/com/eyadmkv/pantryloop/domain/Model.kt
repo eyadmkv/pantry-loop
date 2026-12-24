@@ -52,12 +52,16 @@ data class InventoryEntry(
     val expiryDate: LocalDate?,
     val locationKey: String?,
     val locationName: String?,
+    /** The place's row id, so Settings can count what is in a place exactly. */
+    val locationId: String? = null,
     val categoryId: String? = null,
     val categoryKey: String? = null,
     val categoryName: String? = null,
     val source: LotSource = LotSource.PURCHASE,
     val notes: String?,
     val openedAt: Long?,
+    /** When the lot was created, for the "recently added" sort. */
+    val createdAt: Long = 0L,
 ) {
     val isOut: Boolean
         get() = when (trackingMode) {
@@ -132,8 +136,15 @@ data class MovementRecord(
     val toState: StockState?,
     val fromLocationId: String? = null,
     val toLocationId: String? = null,
+    /** The place names as they were when this happened. */
+    val fromLocationName: String? = null,
+    val toLocationName: String? = null,
     val note: String?,
     val occurredAt: Long,
+    /** Set on an undo: the movement this one cancels out. */
+    val reversesMovementId: String? = null,
+    /** Idempotency key a sync sends with this movement. */
+    val clientMutationId: String? = null,
 )
 
 /** A named shopping list. */

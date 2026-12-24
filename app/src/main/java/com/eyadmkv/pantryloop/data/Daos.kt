@@ -9,15 +9,42 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
+interface WorkspaceDao {
+    @Query("SELECT * FROM workspaces WHERE deletedAt IS NULL ORDER BY createdAt")
+    fun observeAll(): Flow<List<WorkspaceEntity>>
+
+    @Query("SELECT * FROM workspaces WHERE deletedAt IS NULL ORDER BY createdAt LIMIT 1")
+    suspend fun first(): WorkspaceEntity?
+
+    @Upsert
+    suspend fun upsert(workspace: WorkspaceEntity)
+
+    @Query("UPDATE workspaces SET name = :name, updatedAt = :now WHERE id = :id")
+    suspend fun rename(id: String, name: String, now: Long)
+}
+
+@Dao
 interface CategoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(categories: List<CategoryEntity>)
 
-    @Query("SELECT * FROM categories ORDER BY sortOrder")
+    @Upsert
+    suspend fun upsert(category: CategoryEntity)
+
+    @Query("SELECT * FROM categories WHERE deletedAt IS NULL ORDER BY sortOrder")
     fun observeAll(): Flow<List<CategoryEntity>>
 
     @Query("SELECT * FROM categories ORDER BY sortOrder")
     suspend fun all(): List<CategoryEntity>
+
+    @Query("SELECT * FROM categories WHERE id = :id")
+    suspend fun byId(id: String): CategoryEntity?
+
+    @Query("UPDATE categories SET name = :name, workspaceId = workspaceId WHERE id = :id")
+    suspend fun rename(id: String, name: String)
+
+    @Query("UPDATE categories SET deletedAt = :at, version = version + 1 WHERE id = :id")
+    suspend fun softDelete(id: String, at: Long)
 
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
@@ -59,6 +86,9 @@ interface FoodDao {
     @Query("UPDATE foods SET categoryId = :categoryId, updatedAt = :at WHERE id = :id")
     suspend fun setCategory(id: String, categoryId: String?, at: Long)
 
+    @Query("UPDATE foods SET categoryId = NULL, updatedAt = :at WHERE categoryId = :categoryId")
+    suspend fun clearCategory(categoryId: String, at: Long)
+
     @Query("UPDATE foods SET deletedAt = :at, updatedAt = :at WHERE id = :id")
     suspend fun softDelete(id: String, at: Long)
 }
@@ -92,6 +122,9 @@ interface LotDao {
     @Query("UPDATE lots SET locationId = :locationId, updatedAt = :at WHERE id = :id")
     suspend fun setLocation(id: String, locationId: String?, at: Long)
 
+    @Query("UPDATE lots SET locationId = NULL, updatedAt = :at WHERE locationId = :locationId")
+    suspend fun clearLocation(locationId: String, at: Long)
+
     @Query(
         """
         SELECT l.id AS lotId,
@@ -106,6 +139,7 @@ interface LotDao {
                l.notes AS notes,
                l.source AS source,
                l.openedAt AS openedAt,
+               l.createdAt AS createdAt,
                l.locationId AS locationId,
                loc.key AS locationKey,
                loc.name AS locationName,
@@ -159,6 +193,12 @@ interface MovementDao {
     @Query("SELECT * FROM movements WHERE lotId = :lotId ORDER BY occurredAt")
     suspend fun forLot(lotId: String): List<InventoryMovementEntity>
 
+    @Query("SELECT * FROM movements WHERE syncedAt IS NULL ORDER BY occurredAt LIMIT :limit")
+    suspend fun pendingSync(limit: Int = 200): List<InventoryMovementEntity>
+
+    @Query("UPDATE movements SET syncedAt = :at WHERE id IN (:ids)")
+    suspend fun markSynced(ids: List<String>, at: Long)
+
     @Query("DELETE FROM movements")
     suspend fun deleteAll()
 }
@@ -168,11 +208,20 @@ interface LocationDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(locations: List<StorageLocationEntity>)
 
-    @Query("SELECT * FROM locations ORDER BY sortOrder")
+    @Upsert
+    suspend fun upsert(location: StorageLocationEntity)
+
+    @Query("SELECT * FROM locations WHERE deletedAt IS NULL ORDER BY sortOrder")
     fun observeAll(): Flow<List<StorageLocationEntity>>
 
     @Query("SELECT * FROM locations ORDER BY sortOrder")
     suspend fun all(): List<StorageLocationEntity>
+
+    @Query("UPDATE locations SET name = :name WHERE id = :id")
+    suspend fun rename(id: String, name: String)
+
+    @Query("UPDATE locations SET deletedAt = :at, version = version + 1 WHERE id = :id")
+    suspend fun softDelete(id: String, at: Long)
 
     @Query("SELECT * FROM locations WHERE id = :id")
     suspend fun byId(id: String): StorageLocationEntity?
@@ -234,9 +283,12 @@ interface ShoppingDao {
     @Query("UPDATE shopping_items SET deletedAt = :at, updatedAt = :at WHERE id = :id")
     suspend fun softDeleteItem(id: String, at: Long)
 
+    @Query("UPDATE shopping_items SET deletedAt = NULL, updatedAt = :at WHERE id = :id")
+    suspend fun restoreItem(id: String, at: Long)
+
     @Query("UPDATE shopping_items SET name = :name, quantity = :quantity, unit = :unit, updatedAt = :at WHERE id = :id")
     suspend fun updateItem(id: String, name: String, quantity: Double?, unit: String?, at: Long)
 
-    @Query("DELETE FROM shopping_items WHERE isChecked = 1 AND listId = :listId")
-    suspend fun clearChecked(listId: String)
+    @Query("SELECT id FROM shopping_items WHERE isChecked = 1 AND listId = :listId AND deletedAt IS NULL")
+    suspend fun checkedIds(listId: String): List<String>
 }
