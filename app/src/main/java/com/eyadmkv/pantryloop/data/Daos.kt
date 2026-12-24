@@ -1,0 +1,242 @@
+package com.eyadmkv.pantryloop.data
+
+import androidx.room.Dao
+import androidx.room.Upsert
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface CategoryDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(categories: List<CategoryEntity>)
+
+    @Query("SELECT * FROM categories ORDER BY sortOrder")
+    fun observeAll(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories ORDER BY sortOrder")
+    suspend fun all(): List<CategoryEntity>
+
+    @Query("SELECT COUNT(*) FROM categories")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM categories")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface FoodDao {
+    /** Upsert, not REPLACE: REPLACE deletes the row first and would cascade into lots. */
+    @Upsert
+    suspend fun upsert(food: FoodEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(foods: List<FoodEntity>)
+
+    @Update
+    suspend fun update(food: FoodEntity)
+
+    @Query("SELECT * FROM foods WHERE id = :id")
+    suspend fun byId(id: String): FoodEntity?
+
+    @Query("DELETE FROM foods")
+    suspend fun deleteAll()
+
+    @Query("SELECT * FROM foods WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<FoodEntity>>
+
+    @Query("SELECT * FROM foods WHERE deletedAt IS NULL")
+    suspend fun allActive(): List<FoodEntity>
+
+    @Query("SELECT * FROM foods")
+    suspend fun all(): List<FoodEntity>
+
+    @Query("SELECT * FROM foods WHERE normalizedName = :normalizedName AND deletedAt IS NULL LIMIT 1")
+    suspend fun byNormalizedName(normalizedName: String): FoodEntity?
+
+    @Query("UPDATE foods SET categoryId = :categoryId, updatedAt = :at WHERE id = :id")
+    suspend fun setCategory(id: String, categoryId: String?, at: Long)
+
+    @Query("UPDATE foods SET deletedAt = :at, updatedAt = :at WHERE id = :id")
+    suspend fun softDelete(id: String, at: Long)
+}
+
+@Dao
+interface LotDao {
+    @Upsert
+    suspend fun upsert(lot: InventoryLotEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(lots: List<InventoryLotEntity>)
+
+    @Query("SELECT * FROM lots WHERE id = :id")
+    suspend fun byId(id: String): InventoryLotEntity?
+
+    @Query("SELECT * FROM lots WHERE deletedAt IS NULL")
+    suspend fun allActive(): List<InventoryLotEntity>
+
+    @Query("SELECT * FROM lots")
+    suspend fun all(): List<InventoryLotEntity>
+
+    @Query("DELETE FROM lots")
+    suspend fun deleteAll()
+
+    @Query("SELECT * FROM lots WHERE foodId = :foodId AND deletedAt IS NULL ORDER BY expiryDate IS NULL, expiryDate")
+    suspend fun activeForFood(foodId: String): List<InventoryLotEntity>
+
+    @Query("UPDATE lots SET deletedAt = :at, updatedAt = :at WHERE id = :id")
+    suspend fun softDelete(id: String, at: Long)
+
+    @Query("UPDATE lots SET locationId = :locationId, updatedAt = :at WHERE id = :id")
+    suspend fun setLocation(id: String, locationId: String?, at: Long)
+
+    @Query(
+        """
+        SELECT l.id AS lotId,
+               l.foodId AS foodId,
+               f.name AS name,
+               f.trackingMode AS trackingMode,
+               l.quantity AS quantity,
+               l.unit AS unit,
+               l.stockState AS stockState,
+               f.lowThreshold AS lowThreshold,
+               l.expiryDate AS expiryDate,
+               l.notes AS notes,
+               l.source AS source,
+               l.openedAt AS openedAt,
+               l.locationId AS locationId,
+               loc.key AS locationKey,
+               loc.name AS locationName,
+               f.categoryId AS categoryId,
+               cat.key AS categoryKey,
+               cat.name AS categoryName
+        FROM lots l
+        JOIN foods f ON f.id = l.foodId
+        LEFT JOIN locations loc ON loc.id = l.locationId
+        LEFT JOIN categories cat ON cat.id = f.categoryId
+        WHERE l.deletedAt IS NULL AND f.deletedAt IS NULL
+        """,
+    )
+    fun observeInventory(): Flow<List<LotWithFood>>
+
+    @Query(
+        """
+        SELECT f.id AS foodId,
+               f.name AS name,
+               f.trackingMode AS trackingMode,
+               f.defaultUnit AS defaultUnit,
+               f.lowThreshold AS lowThreshold,
+               COUNT(l.id) AS activeLotCount,
+               SUM(COALESCE(l.quantity, 0)) AS totalQuantity,
+               SUM(CASE WHEN l.stockState = 'OUT' OR (l.quantity IS NOT NULL AND l.quantity <= 0) THEN 1 ELSE 0 END) AS anyOut,
+               SUM(CASE WHEN l.stockState = 'LOW' THEN 1 ELSE 0 END) AS anyLow,
+               MIN(l.expiryDate) AS soonestExpiry
+        FROM foods f
+        LEFT JOIN lots l ON l.foodId = f.id AND l.deletedAt IS NULL
+        WHERE f.deletedAt IS NULL
+        GROUP BY f.id
+        """,
+    )
+    fun observeFoodStock(): Flow<List<FoodStockRow>>
+}
+
+@Dao
+interface MovementDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(movement: InventoryMovementEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(movements: List<InventoryMovementEntity>)
+
+    @Query("SELECT * FROM movements WHERE lotId = :lotId ORDER BY occurredAt DESC")
+    fun observeForLot(lotId: String): Flow<List<InventoryMovementEntity>>
+
+    @Query("SELECT * FROM movements ORDER BY occurredAt")
+    suspend fun all(): List<InventoryMovementEntity>
+
+    @Query("SELECT * FROM movements WHERE lotId = :lotId ORDER BY occurredAt")
+    suspend fun forLot(lotId: String): List<InventoryMovementEntity>
+
+    @Query("DELETE FROM movements")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface LocationDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertAll(locations: List<StorageLocationEntity>)
+
+    @Query("SELECT * FROM locations ORDER BY sortOrder")
+    fun observeAll(): Flow<List<StorageLocationEntity>>
+
+    @Query("SELECT * FROM locations ORDER BY sortOrder")
+    suspend fun all(): List<StorageLocationEntity>
+
+    @Query("SELECT * FROM locations WHERE id = :id")
+    suspend fun byId(id: String): StorageLocationEntity?
+
+    @Query("SELECT COUNT(*) FROM locations")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM locations")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface ShoppingDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertList(list: ShoppingListEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertLists(lists: List<ShoppingListEntity>)
+
+    @Query("UPDATE shopping_lists SET name = :name, updatedAt = :at WHERE id = :id")
+    suspend fun renameList(id: String, name: String, at: Long)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertItem(item: ShoppingListItemEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertItems(items: List<ShoppingListItemEntity>)
+
+    @Query("DELETE FROM shopping_lists")
+    suspend fun deleteAllLists()
+
+    @Query("DELETE FROM shopping_items")
+    suspend fun deleteAllItems()
+
+    @Query("SELECT * FROM shopping_lists ORDER BY createdAt")
+    fun observeLists(): Flow<List<ShoppingListEntity>>
+
+    @Query("SELECT * FROM shopping_lists ORDER BY createdAt LIMIT 1")
+    suspend fun defaultList(): ShoppingListEntity?
+
+    @Query("SELECT * FROM shopping_lists ORDER BY createdAt")
+    suspend fun allLists(): List<ShoppingListEntity>
+
+    @Query("SELECT * FROM shopping_items WHERE listId = :listId AND deletedAt IS NULL ORDER BY isChecked, createdAt")
+    fun observeItems(listId: String): Flow<List<ShoppingListItemEntity>>
+
+    @Query("SELECT * FROM shopping_items WHERE deletedAt IS NULL ORDER BY isChecked, createdAt")
+    fun observeAllItems(): Flow<List<ShoppingListItemEntity>>
+
+    @Query("SELECT * FROM shopping_items")
+    suspend fun allItems(): List<ShoppingListItemEntity>
+
+    @Query("SELECT * FROM shopping_items WHERE id = :id")
+    suspend fun itemById(id: String): ShoppingListItemEntity?
+
+    @Query("UPDATE shopping_items SET isChecked = :checked, updatedAt = :at WHERE id = :id")
+    suspend fun setChecked(id: String, checked: Boolean, at: Long)
+
+    @Query("UPDATE shopping_items SET deletedAt = :at, updatedAt = :at WHERE id = :id")
+    suspend fun softDeleteItem(id: String, at: Long)
+
+    @Query("UPDATE shopping_items SET name = :name, quantity = :quantity, unit = :unit, updatedAt = :at WHERE id = :id")
+    suspend fun updateItem(id: String, name: String, quantity: Double?, unit: String?, at: Long)
+
+    @Query("DELETE FROM shopping_items WHERE isChecked = 1 AND listId = :listId")
+    suspend fun clearChecked(listId: String)
+}

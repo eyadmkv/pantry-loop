@@ -1,0 +1,364 @@
+package com.eyadmkv.pantryloop.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.eyadmkv.pantryloop.PantryApplication
+import com.eyadmkv.pantryloop.data.AppLanguage
+import com.eyadmkv.pantryloop.data.AppTheme
+import com.eyadmkv.pantryloop.data.BackupCodec
+import com.eyadmkv.pantryloop.data.CategoryEntity
+import com.eyadmkv.pantryloop.data.InventoryRepository
+import com.eyadmkv.pantryloop.data.OffResult
+import com.eyadmkv.pantryloop.data.OpenFoodFactsClient
+import com.eyadmkv.pantryloop.data.PreferencesStore
+import com.eyadmkv.pantryloop.data.StorageLocationEntity
+import com.eyadmkv.pantryloop.data.UserPrefs
+import com.eyadmkv.pantryloop.domain.FoodSummary
+import com.eyadmkv.pantryloop.domain.InventoryEntry
+import com.eyadmkv.pantryloop.domain.MeasureUnit
+import com.eyadmkv.pantryloop.domain.MovementRecord
+import com.eyadmkv.pantryloop.domain.ShoppingGenerator
+import com.eyadmkv.pantryloop.domain.ShoppingItem
+import com.eyadmkv.pantryloop.domain.ShoppingList
+import com.eyadmkv.pantryloop.domain.ShoppingNeed
+import com.eyadmkv.pantryloop.domain.StockState
+import com.eyadmkv.pantryloop.domain.TrackingMode
+import com.eyadmkv.pantryloop.reminders.ExpiryReminders
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class UiMessage(val text: String, val undoLabel: String? = null, val undo: (() -> Unit)? = null)
+
+/** One view model for the whole app. The screens are small and share the same data. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class PantryViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val container = (application as PantryApplication).container
+    private val repo: InventoryRepository = container.repository
+    private val prefsStore: PreferencesStore = container.prefs
+    private val off: OpenFoodFactsClient = container.openFoodFacts
+
+    val entries: StateFlow<List<InventoryEntry>> =
+        repo.observeInventory().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val foods: StateFlow<List<FoodSummary>> =
+        repo.observeFoods().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val locations: StateFlow<List<StorageLocationEntity>> =
+        repo.observeLocations().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val categories: StateFlow<List<CategoryEntity>> =
+        repo.observeCategories().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val lists: StateFlow<List<ShoppingList>> =
+        repo.observeLists().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val prefs: StateFlow<UserPrefs> =
+        prefsStore.prefs.stateIn(viewModelScope, SharingStarted.Eagerly, UserPrefs())
+
+    private val _selectedListId = MutableStateFlow(InventoryRepository.DEFAULT_LIST_ID)
+    val selectedListId: StateFlow<String> = _selectedListId.asStateFlow()
+
+    val shoppingItems: StateFlow<List<ShoppingItem>> = _selectedListId
+        .flatMapLatest { listId -> repo.observeShopping(listId) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val needs: StateFlow<List<ShoppingNeed>> =
+        combine(foods, shoppingItems) { foodList: List<FoodSummary>, items: List<ShoppingItem> ->
+            val onList = items.filter { !it.isChecked }.map { it.name.trim().lowercase() }.toSet()
+            ShoppingGenerator.needs(foodList).filter { it.name.trim().lowercase() !in onList }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _message = MutableStateFlow<UiMessage?>(null)
+    val message: StateFlow<UiMessage?> = _message.asStateFlow()
+
+    fun consumeMessage() {
+        _message.value = null
+    }
+
+    fun notify(message: UiMessage) {
+        _message.value = message
+    }
+
+    fun movementFlow(lotId: String) = repo.observeMovements(lotId)
+
+    // ---------- inventory actions ----------
+
+    fun addItem(
+        name: String,
+        trackingMode: TrackingMode,
+        quantity: Double?,
+        unit: MeasureUnit?,
+        stockState: StockState?,
+        expiryDate: LocalDate?,
+        locationId: String?,
+        notes: String?,
+        lowThreshold: Double?,
+        categoryId: String?,
+        isLeftover: Boolean = false,
+        barcode: String?,
+        onDone: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val lotId = repo.addItem(
+                name = name,
+                trackingMode = trackingMode,
+                quantity = quantity,
+                unit = unit,
+                stockState = stockState,
+                expiryDate = expiryDate,
+                locationId = locationId,
+                notes = notes,
+                lowThreshold = lowThreshold,
+                categoryId = categoryId,
+                source = if (isLeftover) {
+                    com.eyadmkv.pantryloop.domain.LotSource.LEFTOVER
+                } else {
+                    com.eyadmkv.pantryloop.domain.LotSource.PURCHASE
+                },
+                openFoodFactsBarcode = barcode,
+            )
+            scheduleReminder(lotId, name, expiryDate)
+            _message.value = UiMessage(getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.saved_item, name))
+            onDone(lotId)
+        }
+    }
+
+    fun editItem(
+        lotId: String,
+        name: String,
+        quantity: Double?,
+        unit: MeasureUnit?,
+        stockState: StockState?,
+        expiryDate: LocalDate?,
+        locationId: String?,
+        notes: String?,
+        categoryId: String?,
+        onDone: () -> Unit,
+    ) {
+        viewModelScope.launch {
+            repo.editItem(lotId, name, quantity, unit, stockState, expiryDate, locationId, notes, categoryId)
+            scheduleReminder(lotId, name, expiryDate)
+            _message.value = UiMessage(getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.saved_item, name))
+            onDone()
+        }
+    }
+
+    fun markUsedUp(entry: InventoryEntry) {
+        val previousQuantity = entry.quantity
+        val previousState = entry.stockState
+        viewModelScope.launch {
+            repo.markUsedUp(entry.lotId)
+            _message.value = UiMessage(
+                text = getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.marked_used_up, entry.name),
+                undoLabel = getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.undo),
+                undo = {
+                    viewModelScope.launch {
+                        if (entry.trackingMode == TrackingMode.QUANTITY && previousQuantity != null) {
+                            repo.setQuantityDirect(entry.lotId, previousQuantity)
+                        } else if (previousState != null) {
+                            repo.setStockState(entry.lotId, previousState)
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    fun consumeOne(entry: InventoryEntry) {
+        viewModelScope.launch {
+            if (entry.trackingMode == TrackingMode.QUANTITY) {
+                repo.consume(entry.lotId, 1.0)
+            } else {
+                val next = when (entry.stockState) {
+                    StockState.PLENTY -> StockState.LOW
+                    StockState.LOW -> StockState.OUT
+                    else -> StockState.OUT
+                }
+                repo.setStockState(entry.lotId, next)
+            }
+        }
+    }
+
+    fun setStockState(entry: InventoryEntry, state: StockState) {
+        viewModelScope.launch { repo.setStockState(entry.lotId, state) }
+    }
+
+    fun transfer(entry: InventoryEntry, toLocationId: String?) {
+        viewModelScope.launch {
+            repo.transfer(entry.lotId, toLocationId)
+            _message.value = UiMessage(
+                getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.moved_item, entry.name),
+            )
+        }
+    }
+
+    fun deleteLot(entry: InventoryEntry) {
+        viewModelScope.launch {
+            repo.deleteLot(entry.lotId)
+            ExpiryReminders.cancel(getApplication(), entry.lotId)
+            _message.value = UiMessage(getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.deleted_item, entry.name))
+        }
+    }
+
+    fun addToShopping(entry: InventoryEntry) {
+        viewModelScope.launch {
+            val added = repo.addToShopping(_selectedListId.value, entry.name, entry.quantity, entry.unit, entry.foodId)
+            _message.value = UiMessage(
+                getApplication<Application>().getString(
+                    if (added) com.eyadmkv.pantryloop.R.string.added_to_shopping else com.eyadmkv.pantryloop.R.string.already_on_list,
+                    entry.name,
+                ),
+            )
+        }
+    }
+
+    // ---------- shopping actions ----------
+
+    fun selectList(listId: String) {
+        _selectedListId.value = listId
+    }
+
+    fun createList(name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            val id = repo.createList(name)
+            _selectedListId.value = id
+            _message.value = UiMessage(
+                getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.list_created, name.trim()),
+            )
+        }
+    }
+
+    fun renameList(listId: String, name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            repo.renameList(listId, name)
+            _message.value = UiMessage(
+                getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.list_renamed, name.trim()),
+            )
+        }
+    }
+
+    fun addShoppingItem(name: String, quantity: Double? = null, unit: MeasureUnit? = null) {
+        if (name.isBlank()) return
+        viewModelScope.launch { repo.addToShopping(_selectedListId.value, name, quantity, unit) }
+    }
+
+    fun addAllNeeds() {
+        val current = needs.value
+        viewModelScope.launch {
+            repo.addNeeds(_selectedListId.value, current)
+            _message.value = UiMessage(
+                getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.added_needs, current.size),
+            )
+        }
+    }
+
+    fun addNeed(need: ShoppingNeed) {
+        viewModelScope.launch { repo.addToShopping(_selectedListId.value, need.name, need.quantity, need.unit, need.foodId) }
+    }
+
+    fun toggleChecked(item: ShoppingItem) {
+        viewModelScope.launch { repo.toggleChecked(item.id) }
+    }
+
+    fun removeShoppingItem(item: ShoppingItem) {
+        viewModelScope.launch { repo.removeShoppingItem(item.id) }
+    }
+
+    fun clearChecked() {
+        viewModelScope.launch { repo.clearChecked(_selectedListId.value) }
+    }
+
+    fun convertToInventory(item: ShoppingItem, locationId: String?) {
+        viewModelScope.launch {
+            repo.convertToInventory(item.id, locationId)
+            _message.value = UiMessage(
+                getApplication<Application>().getString(com.eyadmkv.pantryloop.R.string.added_to_inventory, item.name),
+            )
+        }
+    }
+
+    // ---------- settings ----------
+
+    fun setLanguage(language: AppLanguage) = viewModelScope.launch { prefsStore.setLanguage(language) }
+    fun setTheme(theme: AppTheme) = viewModelScope.launch { prefsStore.setTheme(theme) }
+    fun setWindowDays(days: Int) = viewModelScope.launch { prefsStore.setWindowDays(days) }
+
+    fun setReminders(enabled: Boolean) {
+        viewModelScope.launch {
+            prefsStore.setRemindersEnabled(enabled)
+            val context = getApplication<Application>()
+            if (enabled) {
+                ExpiryReminders.scheduleAll(context, entries.value, prefs.value.windowDays)
+            } else {
+                ExpiryReminders.cancelAll(context)
+            }
+        }
+    }
+
+    private fun scheduleReminder(lotId: String, name: String, expiryDate: LocalDate?) {
+        val current = prefs.value
+        if (!current.remindersEnabled) return
+        ExpiryReminders.schedule(getApplication(), lotId, name, expiryDate, current.windowDays)
+    }
+
+    // ---------- backup ----------
+
+    fun exportJson(onReady: (String) -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            runCatching { BackupCodec.encode(repo.snapshot()) }
+                .onSuccess { onReady(it) }
+                .onFailure { onError(it.message ?: "export failed") }
+        }
+    }
+
+    fun restoreJson(json: String, onDone: (Int, Int) -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            runCatching {
+                val snapshot = BackupCodec.decode(json)
+                repo.replaceAll(snapshot)
+                snapshot
+            }.onSuccess { onDone(it.foods.size, it.lots.size) }
+                .onFailure { onError(it.message ?: "restore failed") }
+        }
+    }
+
+    // ---------- barcode ----------
+
+    private val _scanState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
+    val scanState: StateFlow<ScanUiState> = _scanState.asStateFlow()
+
+    fun lookupBarcode(barcode: String) {
+        _scanState.value = ScanUiState.Looking
+        viewModelScope.launch {
+            _scanState.value = when (val result = off.lookup(barcode)) {
+                is OffResult.Found -> ScanUiState.Found(result.product.name, result.product.brand, barcode)
+                OffResult.NotFound -> ScanUiState.NotFound(barcode)
+                is OffResult.Failed -> ScanUiState.Error(barcode)
+            }
+        }
+    }
+
+    fun resetScan() {
+        _scanState.value = ScanUiState.Idle
+    }
+}
+
+sealed interface ScanUiState {
+    data object Idle : ScanUiState
+    data object Looking : ScanUiState
+    data class Found(val name: String, val brand: String?, val barcode: String) : ScanUiState
+    data class NotFound(val barcode: String) : ScanUiState
+    data class Error(val barcode: String) : ScanUiState
+}

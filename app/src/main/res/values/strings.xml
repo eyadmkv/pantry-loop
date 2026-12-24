@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pantry Loop</string>
+
+    <!-- navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_inventory">Inventory</string>
+    <string name="nav_shopping">Shopping</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- actions -->
+    <string name="action_add">Add</string>
+    <string name="action_add_item">Add item</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_back">Back</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_hide">Hide</string>
+    <string name="action_show">Show</string>
+    <string name="undo">Undo</string>
+
+    <!-- stock and locations -->
+    <string name="stock_plenty">Plenty</string>
+    <string name="stock_low">Low</string>
+    <string name="stock_out">Out</string>
+    <string name="location_pantry">Pantry</string>
+    <string name="location_fridge">Fridge</string>
+    <string name="location_freezer">Freezer</string>
+
+    <!-- expiry -->
+    <string name="expiry_none">No date</string>
+    <string name="expiry_expired">Expired</string>
+    <string name="expiry_soon">Expiring soon</string>
+    <string name="expiry_today">Today</string>
+    <string name="expiry_tomorrow">Tomorrow</string>
+    <string name="expiry_in_days">%1$d days</string>
+    <string name="details_expires">Expires %1$s</string>
+    <string name="details_place">Place</string>
+    <string name="details_expiry">Expiry</string>
+    <string name="details_category">Category</string>
+    <string name="details_notes">Notes</string>
+
+    <!-- inventory -->
+    <string name="inventory_title">Inventory</string>
+    <string name="inventory_search_hint">Search food</string>
+    <string name="filter_all">All</string>
+    <string name="filter_use_soon">Use soon</string>
+    <string name="empty_inventory_title">Nothing here yet</string>
+    <string name="empty_inventory_body">Add what is in your kitchen.</string>
+    <string name="empty_search_title">No items match</string>
+    <string name="empty_search_body">Try another name, or clear the search and filter.</string>
+
+    <!-- shopping -->
+    <string name="shopping_title">Shopping</string>
+    <string name="shopping_add">Add</string>
+    <string name="shopping_add_hint">Add item</string>
+    <string name="shopping_needs_title">%1$d items out or missing</string>
+    <string name="shopping_needs_body">Generated from your inventory. Nothing is added until you accept it.</string>
+    <string name="shopping_add_all">Add all to list</string>
+    <string name="shopping_empty_title">Your list is empty</string>
+    <string name="shopping_empty_body">Add something by name. Quantity is optional.</string>
+    <string name="shopping_purchased">Purchased (%1$d)</string>
+    <string name="shopping_convert">Add to inventory</string>
+    <string name="shopping_clear_checked">Clear purchased</string>
+    <string name="need_out">Out of stock</string>
+    <string name="need_low">Running low</string>
+    <string name="need_missing">Not in inventory</string>
+
+    <!-- home -->
+    <string name="workspace_personal">Personal</string>
+    <string name="workspace_local_only">Local to this device</string>
+    <string name="home_summary">%1$d expired · %2$d expiring soon · %3$d out</string>
+    <string name="home_attention">Needs attention</string>
+    <string name="home_nothing_attention">Nothing needs attention right now</string>
+    <string name="home_nothing_attention_body">No expired items, nothing running out.</string>
+    <string name="home_shopping_preview">Shopping</string>
+    <string name="home_shopping_detail">%1$d on the list · %2$d suggested</string>
+
+    <!-- item details -->
+    <string name="details_actions">Actions</string>
+    <string name="details_used_up">Used up</string>
+    <string name="details_consume_one">Use one</string>
+    <string name="details_add_to_list">Add to shopping list</string>
+    <string name="details_stock_state">Stock level</string>
+    <string name="details_history">History</string>
+    <string name="details_no_history">No changes recorded yet.</string>
+    <string name="details_delete_confirm">Delete this item?</string>
+    <string name="details_delete_confirm_body">%1$s will be removed from your lists. Its history stays in the database.</string>
+    <string name="details_delete_note">Used up keeps the item and sets it to zero or Out. Delete removes it from your lists.</string>
+    <string name="movement_purchase">Added</string>
+    <string name="movement_consume">Used</string>
+    <string name="movement_waste">Discarded</string>
+    <string name="movement_adjustment">Adjusted</string>
+    <string name="movement_transfer">Moved</string>
+
+    <!-- add / edit -->
+    <string name="add_title">Add item</string>
+    <string name="edit_title">Edit item</string>
+    <string name="add_from_barcode">From Open Food Facts · barcode %1$s</string>
+    <string name="field_name">Name</string>
+    <string name="field_tracking">Track by</string>
+    <string name="tracking_quantity">Quantity</string>
+    <string name="tracking_stock">Stock level</string>
+    <string name="field_quantity">Quantity</string>
+    <string name="field_unit">Unit</string>
+    <string name="field_low_threshold">Low at</string>
+    <string name="field_low_threshold_hint">Optional. Leave empty to never show Low.</string>
+    <string name="field_expiry">Expiry</string>
+    <string name="field_expiry_pick">Pick a date</string>
+    <string name="field_expiry_clear">No date</string>
+    <string name="field_location">Location</string>
+    <string name="field_notes">Notes</string>
+    <string name="validation_name_required">Enter a name.</string>
+    <string name="validation_quantity_required">Enter a quantity of zero or more.</string>
+
+    <!-- settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="settings_expiry_window">Expiring soon window</string>
+    <string name="window_days">%1$d days</string>
+    <string name="settings_reminders">Expiry reminders</string>
+    <string name="settings_reminders_desc">One reminder per item, the day it enters the warning window.</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_export">Export JSON</string>
+    <string name="settings_restore">Restore JSON</string>
+    <string name="settings_export_done">Backup written.</string>
+    <string name="settings_restore_confirm">Replace local data?</string>
+    <string name="settings_restore_confirm_body">The file holds %1$d foods and %2$d lots. Restoring replaces everything on this device.</string>
+    <string name="settings_restore_done">Restored %1$d foods and %2$d lots.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Pantry Loop %1$s</string>
+    <string name="settings_about_body">Local-first pantry inventory. This build keeps everything on this device: no account, no server, no sync.</string>
+    <string name="off_attribution">Barcode data from Open Food Facts, licensed under the Open Database License.</string>
+
+    <!-- scan -->
+    <string name="scan_title">Scan barcode</string>
+    <string name="scan_hint">Point at a barcode. If it does not read, type the number below.</string>
+    <string name="scan_permission_needed">Camera is off</string>
+    <string name="scan_permission_body">You can scan a barcode with the camera, or type the number. Typing always works.</string>
+    <string name="scan_grant">Allow camera</string>
+    <string name="scan_manual_hint">Barcode number</string>
+    <string name="scan_lookup">Look up</string>
+    <string name="scan_looking">Looking up…</string>
+    <string name="scan_not_found">Product not found</string>
+    <string name="scan_not_found_body">Open Food Facts does not have this barcode. Enter it once and we will remember it.</string>
+    <string name="scan_error">Could not reach Open Food Facts</string>
+    <string name="scan_error_body">Check your connection, or enter the item by hand. Nothing is lost.</string>
+    <string name="scan_again">Scan again</string>
+    <string name="scan_use_product">Use this product</string>
+
+    <!-- messages -->
+    <string name="saved_item">Saved %1$s</string>
+    <string name="marked_used_up">%1$s marked used up</string>
+    <string name="deleted_item">Deleted %1$s</string>
+    <string name="added_to_shopping">%1$s added to the list</string>
+    <string name="already_on_list">%1$s is already on the list</string>
+    <string name="added_needs">%1$d items added to the list</string>
+    <string name="added_to_inventory">%1$s added to inventory</string>
+
+    <!-- reminders -->
+    <string name="reminders_channel_name">Expiry reminders</string>
+    <string name="reminders_title">%1$d items need attention</string>
+
+    <!-- units -->
+    <string name="unit_gram">g</string>
+    <string name="unit_kilogram">kg</string>
+    <string name="unit_milliliter">ml</string>
+    <string name="unit_liter">L</string>
+    <string name="unit_piece">pc</string>
+    <string name="unit_pack">pack</string>
+
+    <!-- categories, lists, move, reminders -->
+    <string name="category_all">All categories</string>
+    <string name="category_all_short">Categories</string>
+    <string name="category_none">No category</string>
+    <string name="category_clear">Clear category</string>
+    <string name="category_produce">Produce</string>
+    <string name="category_dairy">Dairy</string>
+    <string name="category_grains">Grains and pasta</string>
+    <string name="category_protein">Protein</string>
+    <string name="category_frozen">Frozen</string>
+    <string name="category_other">Other</string>
+    <string name="field_category">Category</string>
+    <string name="details_move">Move to another place</string>
+    <string name="moved_item">%1$s moved</string>
+    <string name="list_switch">Switch list</string>
+    <string name="list_new">New list</string>
+    <string name="list_rename">Rename list</string>
+    <string name="list_name">List name</string>
+    <string name="list_created">Created %1$s</string>
+    <string name="list_renamed">Renamed to %1$s</string>
+    <string name="reminder_title_expired">%1$s is past its date</string>
+    <string name="reminder_title_soon">%1$s expires soon</string>
+    <string name="reminder_body">Date entered: %1$s. Your warning window is %2$d days.</string>
+    <string name="settings_licence">Apache License 2.0</string>
+    <plurals name="expiry_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="shopping_needs">
+        <item quantity="one">%1$d item out or missing</item>
+        <item quantity="other">%1$d items out or missing</item>
+    </plurals>
+    <plurals name="shopping_purchased">
+        <item quantity="one">Purchased (%1$d)</item>
+        <item quantity="other">Purchased (%1$d)</item>
+    </plurals>
+    <plurals name="window_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <string name="leftover_label">Leftover</string>
+    <string name="field_leftover">This is a leftover</string>
+    <string name="field_leftover_hint">Cooked food you are keeping, with the date you made it.</string>
+    <string name="loading">Loading your pantry…</string>
+    <string name="location_other">No place</string>
+</resources>

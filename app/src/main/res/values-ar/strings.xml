@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pantry Loop</string>
+
+    <!-- navigation -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_inventory">المخزون</string>
+    <string name="nav_shopping">التسوق</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <!-- actions -->
+    <string name="action_add">إضافة</string>
+    <string name="action_add_item">إضافة صنف</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_clear">مسح</string>
+    <string name="action_hide">إخفاء</string>
+    <string name="action_show">إظهار</string>
+    <string name="undo">تراجع</string>
+
+    <!-- stock and locations -->
+    <string name="stock_plenty">متوفر</string>
+    <string name="stock_low">قليل</string>
+    <string name="stock_out">نفد</string>
+    <string name="location_pantry">خزانة المؤن</string>
+    <string name="location_fridge">الثلاجة</string>
+    <string name="location_freezer">الفريزر</string>
+
+    <!-- expiry -->
+    <string name="expiry_none">بدون تاريخ</string>
+    <string name="expiry_expired">منتهي</string>
+    <string name="expiry_soon">قارب على الانتهاء</string>
+    <string name="expiry_today">اليوم</string>
+    <string name="expiry_tomorrow">غدًا</string>
+    <string name="expiry_in_days">%1$d أيام</string>
+    <string name="details_expires">ينتهي %1$s</string>
+    <string name="details_place">المكان</string>
+    <string name="details_expiry">تاريخ الانتهاء</string>
+    <string name="details_category">الفئة</string>
+    <string name="details_notes">ملاحظات</string>
+
+    <!-- inventory -->
+    <string name="inventory_title">المخزون</string>
+    <string name="inventory_search_hint">ابحث عن صنف</string>
+    <string name="filter_all">الكل</string>
+    <string name="filter_use_soon">استخدم قريبًا</string>
+    <string name="empty_inventory_title">لا يوجد شيء هنا بعد</string>
+    <string name="empty_inventory_body">أضف ما في مطبخك.</string>
+    <string name="empty_search_title">لا توجد أصناف مطابقة</string>
+    <string name="empty_search_body">جرّب اسمًا آخر، أو امسح البحث والتصفية.</string>
+
+    <!-- shopping -->
+    <string name="shopping_title">التسوق</string>
+    <string name="shopping_add">إضافة</string>
+    <string name="shopping_add_hint">إضافة صنف</string>
+    <string name="shopping_needs_title">%1$d أصناف نفدت أو مفقودة</string>
+    <string name="shopping_needs_body">مولّدة من مخزونك. لا يُضاف شيء حتى توافق.</string>
+    <string name="shopping_add_all">أضف الكل إلى القائمة</string>
+    <string name="shopping_empty_title">قائمتك فارغة</string>
+    <string name="shopping_empty_body">أضف صنفًا بالاسم. الكمية اختيارية.</string>
+    <string name="shopping_purchased">تم شراؤه (%1$d)</string>
+    <string name="shopping_convert">أضف إلى المخزون</string>
+    <string name="shopping_clear_checked">مسح المشترى</string>
+    <string name="need_out">نفد من المخزون</string>
+    <string name="need_low">قارب على النفاد</string>
+    <string name="need_missing">غير موجود في المخزون</string>
+
+    <!-- home -->
+    <string name="workspace_personal">شخصي</string>
+    <string name="workspace_local_only">محلي على هذا الجهاز</string>
+    <string name="home_summary">%1$d منتهي · %2$d ينتهي قريبًا · %3$d نفد</string>
+    <string name="home_attention">يحتاج انتباهك</string>
+    <string name="home_nothing_attention">لا شيء يحتاج انتباهك الآن</string>
+    <string name="home_nothing_attention_body">لا أصناف منتهية ولا شيء على وشك النفاد.</string>
+    <string name="home_shopping_preview">التسوق</string>
+    <string name="home_shopping_detail">%1$d في القائمة · %2$d مقترح</string>
+
+    <!-- item details -->
+    <string name="details_actions">إجراءات</string>
+    <string name="details_used_up">نفد</string>
+    <string name="details_consume_one">استخدم واحدًا</string>
+    <string name="details_add_to_list">أضف إلى قائمة التسوق</string>
+    <string name="details_stock_state">مستوى المخزون</string>
+    <string name="details_history">السجل</string>
+    <string name="details_no_history">لا تغييرات مسجلة بعد.</string>
+    <string name="details_delete_confirm">حذف هذا الصنف؟</string>
+    <string name="details_delete_confirm_body">سيُزال %1$s من قوائمك. يبقى سجله في قاعدة البيانات.</string>
+    <string name="details_delete_note">«نفد» يُبقي الصنف ويجعله صفرًا أو «نفد». «حذف» يزيله من قوائمك.</string>
+    <string name="movement_purchase">أُضيف</string>
+    <string name="movement_consume">استُخدم</string>
+    <string name="movement_waste">أُتلف</string>
+    <string name="movement_adjustment">عُدّل</string>
+    <string name="movement_transfer">نُقل</string>
+
+    <!-- add / edit -->
+    <string name="add_title">إضافة صنف</string>
+    <string name="edit_title">تعديل صنف</string>
+    <string name="add_from_barcode">من Open Food Facts · الباركود %1$s</string>
+    <string name="field_name">الاسم</string>
+    <string name="field_tracking">التتبع</string>
+    <string name="tracking_quantity">الكمية</string>
+    <string name="tracking_stock">مستوى المخزون</string>
+    <string name="field_quantity">الكمية</string>
+    <string name="field_unit">الوحدة</string>
+    <string name="field_low_threshold">قليل عند</string>
+    <string name="field_low_threshold_hint">اختياري. اتركه فارغًا لعدم إظهار «قليل».</string>
+    <string name="field_expiry">تاريخ الانتهاء</string>
+    <string name="field_expiry_pick">اختر تاريخًا</string>
+    <string name="field_expiry_clear">بدون تاريخ</string>
+    <string name="field_location">المكان</string>
+    <string name="field_notes">ملاحظات</string>
+    <string name="validation_name_required">أدخل اسمًا.</string>
+    <string name="validation_quantity_required">أدخل كمية صفرًا أو أكثر.</string>
+
+    <!-- settings -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_language">اللغة</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="theme_system">النظام</string>
+    <string name="settings_expiry_window">نافذة «ينتهي قريبًا»</string>
+    <string name="window_days">%1$d أيام</string>
+    <string name="settings_reminders">تذكيرات الانتهاء</string>
+    <string name="settings_reminders_desc">تذكير لكل صنف، في اليوم الذي يدخل فيه نافذة التنبيه.</string>
+    <string name="settings_data">البيانات</string>
+    <string name="settings_export">تصدير JSON</string>
+    <string name="settings_restore">استعادة JSON</string>
+    <string name="settings_export_done">تم حفظ النسخة الاحتياطية.</string>
+    <string name="settings_restore_confirm">استبدال البيانات المحلية؟</string>
+    <string name="settings_restore_confirm_body">الملف يحتوي %1$d أصناف و%2$d دفعات. الاستعادة تستبدل كل شيء على هذا الجهاز.</string>
+    <string name="settings_restore_done">تمت استعادة %1$d أصناف و%2$d دفعات.</string>
+    <string name="settings_about">حول</string>
+    <string name="settings_version">Pantry Loop %1$s</string>
+    <string name="settings_about_body">مخزون مؤن محلي أولًا. هذه النسخة تحتفظ بكل شيء على هذا الجهاز: بلا حساب، بلا خادم، بلا مزامنة.</string>
+    <string name="off_attribution">بيانات الباركود من Open Food Facts تحت رخصة Open Database License.</string>
+
+    <!-- scan -->
+    <string name="scan_title">مسح الباركود</string>
+    <string name="scan_hint">وجّه الكاميرا إلى الباركود. إن لم يُقرأ، اكتب الرقم بالأسفل.</string>
+    <string name="scan_permission_needed">الكاميرا متوقفة</string>
+    <string name="scan_permission_body">يمكنك المسح بالكاميرا أو كتابة الرقم. الكتابة تعمل دائمًا.</string>
+    <string name="scan_grant">السماح بالكاميرا</string>
+    <string name="scan_manual_hint">رقم الباركود</string>
+    <string name="scan_lookup">بحث</string>
+    <string name="scan_looking">جارٍ البحث…</string>
+    <string name="scan_not_found">لم نعثر على المنتج</string>
+    <string name="scan_not_found_body">Open Food Facts لا يعرف هذا الباركود. أدخله مرة واحدة وسنتذكره.</string>
+    <string name="scan_error">تعذر الوصول إلى Open Food Facts</string>
+    <string name="scan_error_body">تحقق من اتصالك، أو أدخل الصنف يدويًا. لا شيء يضيع.</string>
+    <string name="scan_again">امسح مرة أخرى</string>
+    <string name="scan_use_product">استخدم هذا المنتج</string>
+
+    <!-- messages -->
+    <string name="saved_item">تم حفظ %1$s</string>
+    <string name="marked_used_up">%1$s صار نفد</string>
+    <string name="deleted_item">تم حذف %1$s</string>
+    <string name="added_to_shopping">أُضيف %1$s إلى القائمة</string>
+    <string name="already_on_list">%1$s موجود في القائمة بالفعل</string>
+    <string name="added_needs">أُضيفت %1$d أصناف إلى القائمة</string>
+    <string name="added_to_inventory">أُضيف %1$s إلى المخزون</string>
+
+    <!-- reminders -->
+    <string name="reminders_channel_name">تذكيرات الانتهاء</string>
+    <string name="reminders_title">%1$d أصناف تحتاج انتباهك</string>
+
+    <!-- units -->
+    <string name="unit_gram">جم</string>
+    <string name="unit_kilogram">كجم</string>
+    <string name="unit_milliliter">مل</string>
+    <string name="unit_liter">لتر</string>
+    <string name="unit_piece">حبة</string>
+    <string name="unit_pack">علبة</string>
+
+    <!-- categories, lists, move, reminders -->
+    <string name="category_all">كل الفئات</string>
+    <string name="category_all_short">الفئات</string>
+    <string name="category_none">بدون فئة</string>
+    <string name="category_clear">مسح الفئة</string>
+    <string name="category_produce">خضار وفاكهة</string>
+    <string name="category_dairy">ألبان</string>
+    <string name="category_grains">حبوب ومكرونة</string>
+    <string name="category_protein">بروتين</string>
+    <string name="category_frozen">مجمدات</string>
+    <string name="category_other">أخرى</string>
+    <string name="field_category">الفئة</string>
+    <string name="details_move">نقل إلى مكان آخر</string>
+    <string name="moved_item">تم نقل %1$s</string>
+    <string name="list_switch">تبديل القائمة</string>
+    <string name="list_new">قائمة جديدة</string>
+    <string name="list_rename">إعادة تسمية القائمة</string>
+    <string name="list_name">اسم القائمة</string>
+    <string name="list_created">تم إنشاء %1$s</string>
+    <string name="list_renamed">أصبح الاسم %1$s</string>
+    <string name="reminder_title_expired">%1$s تجاوز تاريخه</string>
+    <string name="reminder_title_soon">%1$s ينتهي قريبًا</string>
+    <string name="reminder_body">التاريخ المُدخل: %1$s. نافذة التنبيه %2$d أيام.</string>
+    <string name="settings_licence">رخصة أباتشي 2.0</string>
+    <plurals name="expiry_days">
+        <item quantity="zero">اليوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="shopping_needs">
+        <item quantity="zero">لا أصناف ناقصة</item>
+        <item quantity="one">صنف واحد ناقص</item>
+        <item quantity="two">صنفان ناقصان</item>
+        <item quantity="few">%1$d أصناف ناقصة</item>
+        <item quantity="many">%1$d صنفًا ناقصًا</item>
+        <item quantity="other">%1$d صنف ناقص</item>
+    </plurals>
+    <plurals name="shopping_purchased">
+        <item quantity="zero">تم شراؤه</item>
+        <item quantity="one">تم شراء صنف واحد</item>
+        <item quantity="two">تم شراء صنفين</item>
+        <item quantity="few">تم شراء %1$d أصناف</item>
+        <item quantity="many">تم شراء %1$d صنفًا</item>
+        <item quantity="other">تم شراء %1$d صنف</item>
+    </plurals>
+    <plurals name="window_days">
+        <item quantity="zero">بدون نافذة</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <string name="leftover_label">بقايا</string>
+    <string name="field_leftover">هذه بقايا</string>
+    <string name="field_leftover_hint">طعام مطهو تحتفظ به، بتاريخ تحضيره.</string>
+    <string name="loading">جارٍ تحميل مخزونك…</string>
+    <string name="location_other">بدون مكان</string>
+</resources>

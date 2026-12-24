@@ -1,0 +1,82 @@
+# Pantry Loop
+
+A local-first pantry app for Android. It keeps a ledger of what is in the kitchen,
+sorted by what needs attention first, and turns what is out or running low into a
+shopping list.
+
+There is no account, no sync and no server. Everything lives in a Room database on
+the phone, and the app works with the network off.
+
+## What it does
+
+- **Inventory**, grouped by where things are kept (pantry, fridge, freezer), sorted
+  by urgency: expired, expiring soon, out, low, then the rest. Each row carries a
+  glyph as well as a colour, so the state survives colour blindness and large text.
+- **Item details**, with quantity, place, expiry date and notes, and a shared-element
+  transition from the row.
+- **Shopping**, a list you keep by hand plus suggestions generated from stock that
+  is out or low. Suggestions are offered, never added silently.
+- **Reminders** for expiry dates, scheduled with WorkManager and delivered through a
+  notification channel.
+- English and Arabic, with full RTL mirroring, and an Arabic typeface chosen so that
+  row heights match the English ones at the same font size.
+
+## Screenshots
+
+| Inventory (light) | Inventory (Arabic) |
+| --- | --- |
+| ![Inventory](docs/screenshots/inventory-light.png) | ![Inventory in Arabic](docs/screenshots/inventory-arabic.png) |
+
+| Item details | Shopping |
+| --- | --- |
+| ![Item details](docs/screenshots/item-details.png) | ![Shopping](docs/screenshots/shopping-light.png) |
+
+The screenshots are produced by the unit tests, which render the real composables at
+a fixed 1233x2673 viewport (411x891dp at 3x) with Robolectric. See `docs/decisions.md` for what that
+harness can and cannot show.
+
+## Build
+
+Requires JDK 17 and the Android SDK with platform 34.
+
+```bash
+./gradlew assembleDebug
+```
+
+The debug APK lands in `app/build/outputs/apk/debug/app-debug.apk`.
+
+Unit tests, including the screenshot renders:
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+Rendered images are written to `screenshots/`.
+
+- `minSdk` 26 (Android 8.0). Below 26 the app cannot run: it uses `java.time` and
+  font resources, both of which arrive in 26.
+- `compileSdk` and `targetSdk` 34.
+- Package `com.eyadmkv.pantryloop`.
+
+## Deliberately out of scope
+
+These are not missing by accident, and no code in the repo tries to do them:
+
+- Sync between devices, and any backend.
+- User accounts and sign-in.
+- Household sharing or multiple users.
+- Barcode scanning to add an item. The camera permission and the scan screen exist
+  as a placeholder; nothing reads a barcode yet.
+- Widgets, Wear, and tablet-specific layouts.
+
+## Known limits
+
+- The floating tab bar uses a real backdrop blur only where the platform has
+  `RenderEffect` (API 31 and up). Below that it falls back to a near-opaque surface.
+  The decision and its test live in `ui/components/Glass.kt`.
+- TalkBack reading order, camera scanning and reminder timing have not been checked
+  on a physical device. `docs/device-checks.md` lists what needs a phone.
+
+## Licence
+
+Apache 2.0. See [LICENSE](LICENSE).

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The mark: a jar with a label band across it. One solid silhouette, because an
+  outline thins out to nothing at 48dp. The band is an inset transparent cut-out,
+  so the background colour shows through it rather than a drawn white.
+  Artwork sits inside the 72dp safe zone (18..90 of the 108 viewport) so the
+  launcher's mask never clips it.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#276749"
+        android:fillType="evenOdd"
+        android:pathData="M39,27h30a3,3 0 0 1 3,3v5a3,3 0 0 1 -3,3h-1v7c8,3.6 13,10 13,19v16a8,8 0 0 1 -8,8h-36a8,8 0 0 1 -8,-8v-16c0,-9 5,-15.4 13,-19v-7h-1a3,3 0 0 1 -3,-3v-5a3,3 0 0 1 3,-3zM36,62h36v7h-36z" />
+</vector>
