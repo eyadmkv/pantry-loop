@@ -178,8 +178,9 @@
     <string name="settings_backup_unreadable">تعذّرت قراءة هذا الملف.</string>
     <string name="settings_restore_confirm">استبدال كل شيء على هذا الجهاز؟</string>
     <string name="settings_restore_confirm_body">على هذا الجهاز: %1$s.\nفي الملف: %2$s.\n\nالاستعادة تستبدل كل ما هنا. يمكن التراجع عنها بعدها مباشرة، لا بعد إغلاق التطبيق.</string>
+    <string name="settings_restore_action">استعادة</string>
     <string name="settings_restore_done">تمت استعادة %1$s</string>
-    <string name="counts_separator">، </string>
+    <string name="counts_separator">"، "</string>
     <string name="settings_about">حول</string>
     <string name="settings_version">Pantry Loop %1$s</string>
     <string name="settings_about_body">مخزون مؤن محلي أولًا. هذه النسخة تحتفظ بكل شيء على هذا الجهاز: بلا حساب، بلا خادم، بلا مزامنة.</string>

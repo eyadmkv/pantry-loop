@@ -1559,10 +1559,10 @@ class ScreenshotTest {
      * render is the screen and not a drawing of it.
      */
     @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
     fun settingsDataSection() = shellSettings(
         AppTheme.LIGHT,
         "settings-data-light.png",
-        scrollTo = "About",
     )
 
     @Test
@@ -1602,7 +1602,7 @@ class ScreenshotTest {
                     IosAlertCard(
                         title = stringResource(R.string.settings_restore_confirm),
                         message = stringResource(R.string.settings_restore_confirm_body, here, there),
-                        confirmLabel = stringResource(R.string.settings_restore),
+                        confirmLabel = stringResource(R.string.settings_restore_action),
                         onConfirm = {},
                         dismissLabel = stringResource(R.string.action_cancel),
                         onDismiss = {},

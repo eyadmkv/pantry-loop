@@ -175,8 +175,9 @@
     <string name="settings_backup_unreadable">That file could not be read.</string>
     <string name="settings_restore_confirm">Replace everything on this device?</string>
     <string name="settings_restore_confirm_body">On this device: %1$s.\nIn the file: %2$s.\n\nRestoring replaces everything here. You can undo it straight afterwards, but not once the app closes.</string>
+    <string name="settings_restore_action">Restore</string>
     <string name="settings_restore_done">Restored %1$s</string>
-    <string name="counts_separator">, </string>
+    <string name="counts_separator">", "</string>
     <string name="settings_about">About</string>
     <string name="settings_version">Pantry Loop %1$s</string>
     <string name="settings_about_body">Local-first pantry inventory. This build keeps everything on this device: no account, no server, no sync.</string>

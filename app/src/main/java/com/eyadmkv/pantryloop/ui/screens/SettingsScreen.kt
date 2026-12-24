@@ -673,7 +673,7 @@ fun SettingsScreen(
         IosAlert(
             title = stringResource(R.string.settings_restore_confirm),
             message = stringResource(R.string.settings_restore_confirm_body, here, there),
-            confirmLabel = stringResource(R.string.settings_restore),
+            confirmLabel = stringResource(R.string.settings_restore_action),
             onConfirm = {
                 restoreJson(pending.json, { counts ->
                     status = null
