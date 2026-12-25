@@ -1519,10 +1519,10 @@ class ScreenshotTest {
         capture("arabic-long-home.png")
     }
 
-    @Test
-    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
-    fun arabicLongSettings() {
+    private fun longArabicSettings(name: String, fontScale: Float = 1f) {
         compose.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
             Shell(Route.Settings, AppTheme.LIGHT) { padding ->
                 androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
                     SettingsScreen(
@@ -1552,8 +1552,17 @@ class ScreenshotTest {
                 }
             }
         }
-        capture("arabic-long-settings.png")
+            }
+        capture(name)
     }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun arabicLongSettings() = longArabicSettings("arabic-long-settings.png")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun arabicLongSettingsLargeText() = longArabicSettings("arabic-long-settings-1.5x.png", 1.5f)
 
 
     @Test
