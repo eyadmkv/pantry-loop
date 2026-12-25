@@ -1,5 +1,7 @@
 package com.eyadmkv.pantryloop.ui.components
 
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.selection.toggleable
@@ -442,6 +444,11 @@ fun IosAlertCard(
                     onClick = onConfirm,
                     modifier = Modifier.weight(1f),
                     bold = true,
+                    haptic = if (destructive) {
+                        HapticFeedbackType.LongPress
+                    } else {
+                        HapticFeedbackType.TextHandleMove
+                    },
                 )
             }
         }
@@ -455,11 +462,21 @@ private fun AlertButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     bold: Boolean = false,
+    /**
+     * What the phone does in the hand when this is pressed. A destructive confirm
+     * is the one place in the app where a tap cannot be taken back by looking at
+     * the screen afterwards, so it is the one that gets the heavier answer.
+     */
+    haptic: HapticFeedbackType = HapticFeedbackType.TextHandleMove,
 ) {
+    val haptics = LocalHapticFeedback.current
     Box(
         modifier = modifier
             .heightIn(min = 44.dp)
-            .iosPressable(onClick),
+            .iosPressable {
+                haptics.performHapticFeedback(haptic)
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Text(

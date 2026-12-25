@@ -303,6 +303,9 @@ private fun SheetRoundButton(
     onClick: () -> Unit,
 ) {
     val colors = LocalPantryColors.current
+    // The confirm is the tap that commits, so it is the one that answers in the
+    // hand. Dismiss is a way out, not a change, and gets nothing.
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val background = when {
         !filled -> Color.Transparent
         !enabled -> colors.tint.copy(alpha = 0.06f)
@@ -313,7 +316,20 @@ private fun SheetRoundButton(
             .touchTarget()
             .clip(CircleShape)
             .background(background)
-            .then(if (enabled) Modifier.iosPressable(onClick) else Modifier),
+            .then(
+                if (enabled) {
+                    Modifier.iosPressable {
+                        if (filled) {
+                            haptics.performHapticFeedback(
+                                androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+                            )
+                        }
+                        onClick()
+                    }
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

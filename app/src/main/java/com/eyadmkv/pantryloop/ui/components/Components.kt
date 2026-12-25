@@ -306,13 +306,28 @@ private fun StepButton(
     onClick: () -> Unit,
 ) {
     val colors = LocalPantryColors.current
+    // A step is a change to a number the person is watching, so the phone answers
+    // the press the way a real control does. Only when the step happens: a tap on
+    // the disabled minus says nothing, because nothing changed.
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     // The target is the box, 48dp square, and the glyph is centred in it: padding
     // the glyph out instead would leave two targets that meet in the middle and
     // neither would be a finger wide where it matters.
     Box(
         modifier = Modifier
             .size(48.dp)
-            .then(if (enabled) Modifier.iosPressable(onClick) else Modifier),
+            .then(
+                if (enabled) {
+                    Modifier.iosPressable {
+                        haptics.performHapticFeedback(
+                            androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+                        )
+                        onClick()
+                    }
+                } else {
+                    Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
