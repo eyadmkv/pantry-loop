@@ -15,8 +15,12 @@ android {
         applicationId = "com.eyadmkv.pantryloop"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "0.4.0"
+        // DEC-050: the versionCode is a monotonic integer that never resets, and it
+        // goes up on every APK that leaves the owner's hands. major*10000 + minor*100
+        // + patch leaves room for 99 minors and 99 patches per major, and puts the
+        // first hand-out at 900 while every build before it stays below.
+        versionCode = 900
+        versionName = "0.9.0"
         vectorDrawables { useSupportLibrary = true }
         resourceConfigurations += listOf("en", "ar")
     }
@@ -82,6 +86,17 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // The commit a bug report is about, so a version number in a message can be
+    // matched to a build without asking which APK it was.
+    val gitSha = runCatching {
+        providers.exec {
+            commandLine("git", "rev-parse", "--short=7", "HEAD")
+        }.standardOutput.asText.get().trim()
+    }.getOrNull()?.takeIf { it.isNotEmpty() } ?: "unknown"
+    defaultConfig {
+        buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
     }
 
 

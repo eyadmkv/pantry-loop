@@ -588,6 +588,14 @@ fun SettingsScreen(
                     onOpen = onOpenReleases,
                     title = stringResource(R.string.settings_version, currentVersion),
                 )
+                // What a bug report needs: the version code and the commit this APK
+                // was built from, not only the human version name (DEC-050).
+                Text(
+                    text = stringResource(R.string.settings_build, BuildConfig.VERSION_CODE, BuildConfig.GIT_SHA),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = SeparatorInset, end = SeparatorInset, bottom = 8.dp),
+                )
                 IosSeparator(leadingInset = SeparatorInset)
             }
             Column(modifier = Modifier.padding(horizontal = SeparatorInset, vertical = 10.dp)) {

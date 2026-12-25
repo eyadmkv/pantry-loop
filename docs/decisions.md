@@ -584,3 +584,36 @@ a database from a newer build fails and keeps its rows; a database one version a
 with no migration registered fails and keeps its rows; and the same file opened with
 `fallbackToDestructiveMigration()` succeeds and loses them. The third is the control,
 kept so the reason for removing the line is a failing assertion and not a comment.
+
+## DEC-050: A version number that identifies a build, not a mood
+
+Date: 2026-12-25. Status: accepted.
+
+Every APK this project has produced says `0.4.0` with `versionCode 4`. That is two
+different builds claiming to be the same build: Android cannot tell them apart, the
+About card cannot tell them apart, and a bug report saying "0.4.0" cannot be matched
+to the APK it came from. Nothing here needs a versioning ceremony; it needs a number
+that only ever goes up.
+
+**The rule.**
+
+- `versionCode` is a monotonic integer that never resets: `major * 10000 + minor * 100
+  + patch`. That leaves 99 minors and 99 patches per major, and it goes up on every
+  APK that leaves the owner's hands, including a rebuild of the same source.
+- `versionName` is the human name, matching a git tag. The first build handed to
+  anyone else is `0.9.0` (`versionCode 900`), because `1.0.0` is a claim about
+  stability that the app has not earned until it has run on someone else's phone.
+  `1.0.0` is `versionCode 10000`.
+- Every hand-out is tagged `v<versionName>`, so the version in a message names a
+  commit.
+- About shows the version name, the version code and the short commit. The commit is
+  compiled in as `BuildConfig.GIT_SHA`, so it cannot be edited out of step with the
+  APK.
+
+**The builds already out.** They are `0.4.0` / `4` and cannot be renumbered
+retroactively. Every build from here is above them, which is all the monotonic rule
+needs.
+
+**What this costs.** Nothing to build, and one habit: no APK leaves the machine
+without the number going up. A build that reuses a versionCode is a build nobody can
+identify later, and the only reason to do it is that nobody was watching.

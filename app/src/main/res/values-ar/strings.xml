@@ -183,6 +183,7 @@
     <string name="settings_restore_done">تمت استعادة %1$s</string>
     <string name="counts_separator">"، "</string>
     <string name="settings_about">حول</string>
+    <string name="settings_build">رقم البناء %1$s · %2$s</string>
     <string name="settings_version">Pantry Loop %1$s</string>
     <string name="settings_about_body">مخزون مؤن محلي أولًا. هذه النسخة تحتفظ بكل شيء على هذا الجهاز: بلا حساب، بلا خادم، بلا مزامنة.</string>
     <string name="off_attribution">بيانات الباركود من Open Food Facts تحت رخصة Open Database License.</string>
