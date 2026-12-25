@@ -1,5 +1,7 @@
 package com.eyadmkv.pantryloop.ui.screens
 
+import com.eyadmkv.pantryloop.ui.components.SheetTextBar
+import com.eyadmkv.pantryloop.ui.theme.Radius
 import com.eyadmkv.pantryloop.ui.components.touchTarget
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -187,7 +189,7 @@ internal fun ManageSheetContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
             .padding(bottom = 16.dp),
@@ -204,44 +206,17 @@ internal fun ManageSheetContent(
                     .background(colors.separator),
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(if (editable) R.string.action_cancel else R.string.action_done),
-                style = MaterialTheme.typography.labelLarge,
-                color = iosTint(),
-                modifier = Modifier
-                    .iosPressable(onDismiss)
-                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-            )
-            Text(
-                text = if (row == null) newTitle else title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center,
-            )
-            if (editable) {
-                Text(
-                    text = stringResource(R.string.action_save),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (valid) iosTint() else iosTint().copy(alpha = 0.4f),
-                    modifier = Modifier
-                        .iosPressable {
-                            if (valid) {
-                                refused = false
-                                onSave(name.trim()) { ok -> if (!ok) refused = true }
-                            }
-                        }
-                        .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-                )
-            } else {
-                Spacer(Modifier.width(60.dp))
-            }
-        }
+        SheetTextBar(
+            title = if (row == null) newTitle else title,
+            cancelLabel = stringResource(if (editable) R.string.action_cancel else R.string.action_done),
+            confirmLabel = if (editable) stringResource(R.string.action_save) else null,
+            confirmEnabled = valid,
+            onCancel = onDismiss,
+            onConfirm = {
+                refused = false
+                onSave(name.trim()) { ok -> if (!ok) refused = true }
+            },
+        ) 
 
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             if (editable) {

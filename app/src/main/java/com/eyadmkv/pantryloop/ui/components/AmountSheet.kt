@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui.components
 
+import com.eyadmkv.pantryloop.ui.theme.Radius
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -90,7 +91,7 @@ fun AmountSheet(
                     if (delta > 0f || drag > 0f) drag = (drag + delta).coerceAtLeast(0f)
                 }
             }
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
             .padding(bottom = 16.dp),
@@ -107,35 +108,14 @@ fun AmountSheet(
                     .background(colors.separator),
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = androidx.compose.ui.res.stringResource(com.eyadmkv.pantryloop.R.string.action_cancel),
-                style = MaterialTheme.typography.labelLarge,
-                color = iosTint(),
-                modifier = Modifier
-                    .iosPressable(onDismiss)
-                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = confirmLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (state.valid) iosTint() else iosTint().copy(alpha = 0.4f),
-                modifier = Modifier
-                    .iosPressable { if (state.valid) amount?.let(onConfirm) }
-                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-            )
-        }
+        SheetTextBar(
+            title = title,
+            cancelLabel = androidx.compose.ui.res.stringResource(com.eyadmkv.pantryloop.R.string.action_cancel),
+            confirmLabel = confirmLabel,
+            confirmEnabled = state.valid,
+            onCancel = onDismiss,
+            onConfirm = { amount?.let(onConfirm) },
+        )
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             Text(
                 text = fieldLabel,

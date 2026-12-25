@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui.screens
 
+import com.eyadmkv.pantryloop.ui.components.SheetTextBar
 import com.eyadmkv.pantryloop.ui.components.touchTarget
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -507,7 +508,7 @@ internal fun EditShoppingItemSheetContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
                     .background(colors.card)
                     .navigationBarsPadding()
                     .padding(bottom = 16.dp),
@@ -524,35 +525,14 @@ internal fun EditShoppingItemSheetContent(
                             .background(colors.separator),
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.action_cancel),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = iosTint(),
-                        modifier = Modifier
-                            .iosPressable(onDismiss)
-                            .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.shopping_edit_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = stringResource(R.string.action_save),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (valid) iosTint() else iosTint().copy(alpha = 0.4f),
-                        modifier = Modifier
-                            .iosPressable { if (valid) onSave(name.trim(), parsed, unit) }
-                            .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-                    )
-                }
+                SheetTextBar(
+                    title = stringResource(R.string.shopping_edit_title),
+                    cancelLabel = stringResource(R.string.action_cancel),
+                    confirmLabel = stringResource(R.string.action_save),
+                    confirmEnabled = valid,
+                    onCancel = onDismiss,
+                    onConfirm = { onSave(name.trim(), parsed, unit) },
+                ) 
                 Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                     Text(
                         text = stringResource(R.string.field_name),

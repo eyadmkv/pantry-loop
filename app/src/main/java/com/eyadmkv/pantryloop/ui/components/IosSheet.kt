@@ -236,6 +236,63 @@ fun IosSheetSurface(
     }
 }
 
+/**
+ * The bar for a sheet that picks rather than commits: the same shape as the round
+ * one above, with words instead of circles.
+ *
+ * Four sheets had grown their own copy of this row, which is how one surface ended
+ * up with two radii and two headers. They share this now, so the only difference
+ * between a sheet is whether its confirm is a tick or a word.
+ */
+@Composable
+fun SheetTextBar(
+    title: String,
+    cancelLabel: String,
+    confirmLabel: String? = null,
+    confirmEnabled: Boolean = true,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit = {},
+) {
+    val colors = LocalPantryColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = cancelLabel,
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.tint,
+            modifier = Modifier
+                .iosPressable(onCancel)
+                .touchTarget()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+        if (confirmLabel != null) {
+            Text(
+                text = confirmLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (confirmEnabled) colors.tint else colors.tint.copy(alpha = 0.4f),
+                modifier = Modifier
+                    .iosPressable { if (confirmEnabled) onConfirm() }
+                    .touchTarget()
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+            )
+        } else {
+            // The place the word would have taken, held empty so the title stays
+            // in the middle of the bar instead of sliding toward the edge.
+            Spacer(Modifier.width(60.dp))
+        }
+    }
+}
+
 @Composable
 private fun SheetBar(
     title: String,

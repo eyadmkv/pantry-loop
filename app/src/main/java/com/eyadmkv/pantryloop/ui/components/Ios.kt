@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui.components
 
+import com.eyadmkv.pantryloop.ui.theme.Radius
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.core.animateFloatAsState
@@ -557,7 +558,7 @@ fun IosActionSheetCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
             .padding(bottom = 16.dp),

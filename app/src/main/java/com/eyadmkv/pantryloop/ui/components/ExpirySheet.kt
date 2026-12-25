@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui.components
 
+import com.eyadmkv.pantryloop.ui.theme.Radius
 import androidx.compose.foundation.background
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -117,7 +118,7 @@ fun ExpirySheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
             .padding(bottom = 16.dp),
@@ -134,35 +135,13 @@ fun ExpirySheetContent(
                     .background(colors.separator),
             )
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.action_cancel),
-                style = MaterialTheme.typography.labelLarge,
-                color = iosTint(),
-                modifier = Modifier
-                    .iosPressable(onDismiss)
-                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-            )
-            Text(
-                text = stringResource(R.string.expiry_sheet_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.action_done),
-                style = MaterialTheme.typography.labelLarge,
-                color = iosTint(),
-                modifier = Modifier
-                    .iosPressable { onPick(pending) }
-                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
-            )
-        }
+        SheetTextBar(
+            title = stringResource(R.string.expiry_sheet_title),
+            cancelLabel = stringResource(R.string.action_cancel),
+            confirmLabel = stringResource(R.string.action_done),
+            onCancel = onDismiss,
+            onConfirm = { onPick(pending) },
+        ) 
 
         // What is chosen now, and what it means.
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
