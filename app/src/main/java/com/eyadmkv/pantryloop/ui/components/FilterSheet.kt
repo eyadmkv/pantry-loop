@@ -27,7 +27,13 @@ import com.eyadmkv.pantryloop.domain.InventoryFilter
 import com.eyadmkv.pantryloop.domain.InventorySort
 import com.eyadmkv.pantryloop.domain.TrackingMode
 import com.eyadmkv.pantryloop.domain.UrgencyTier
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Motion
 import com.eyadmkv.pantryloop.ui.theme.Spacing
 
 /**
@@ -220,14 +226,23 @@ private fun FilterOption(label: String, selected: Boolean, onClick: () -> Unit) 
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (selected) {
-            Spacer(Modifier.width(Spacing.sm))
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = stringResource(R.string.filter_selected),
-                tint = colors.tint,
-                modifier = Modifier.size(18.dp),
-            )
+        // The tick settles rather than blinks: it arrives on the same short beat the
+        // row's press uses, so choosing a filter reads as a state change and not as a
+        // tap that happened to do something.
+        AnimatedVisibility(
+            visible = selected,
+            enter = fadeIn(tween(Motion.fast)) + scaleIn(initialScale = 0.8f, animationSpec = tween(Motion.fast)),
+            exit = fadeOut(tween(Motion.fast)),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(Spacing.sm))
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = stringResource(R.string.filter_selected),
+                    tint = colors.tint,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }

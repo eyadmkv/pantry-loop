@@ -21,7 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.animation.core.tween
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Motion
 
 /**
  * The app's one undo bar. It exists because Material's snackbar draws itself at
@@ -47,8 +49,10 @@ fun UndoBar(
     val colors = LocalPantryColors.current
     AnimatedVisibility(
         visible = text != null,
-        enter = slideInVertically { it / 2 } + fadeIn(),
-        exit = slideOutVertically { it / 2 } + fadeOut(),
+        // The bar arrives on the same beat the deleted row leaves on, so the two read
+        // as one action instead of a disappearance and an unrelated notification.
+        enter = slideInVertically(tween(Motion.standard)) { it / 2 } + fadeIn(tween(Motion.fast)),
+        exit = slideOutVertically(tween(Motion.fast)) { it / 2 } + fadeOut(tween(Motion.fast)),
         modifier = modifier,
     ) {
         Row(

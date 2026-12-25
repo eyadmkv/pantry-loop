@@ -63,6 +63,7 @@ import androidx.compose.ui.res.pluralStringResource
 import com.eyadmkv.pantryloop.ui.components.IosActionSheetCard
 import com.eyadmkv.pantryloop.ui.components.IosSeparator
 import com.eyadmkv.pantryloop.ui.components.IosSheetSurface
+import com.eyadmkv.pantryloop.ui.components.UndoBar
 import com.eyadmkv.pantryloop.ui.components.FilterSheetContent
 import com.eyadmkv.pantryloop.domain.InventoryFilter
 import com.eyadmkv.pantryloop.domain.InventorySort
@@ -1563,6 +1564,41 @@ class ScreenshotTest {
     @Test
     @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
     fun arabicLongSettingsLargeText() = longArabicSettings("arabic-long-settings-1.5x.png", 1.5f)
+
+    /**
+     * Frames of the undo bar arriving, on the same beat the deleted row leaves on.
+     * The message is set while the clock is stopped, so the frames show the slide.
+     */
+    @Test
+    fun undoBarFrames() {
+        compose.mainClock.autoAdvance = false
+        val message = mutableStateOf<String?>(null)
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding).fillMaxSize()) {
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp),
+                    ) {
+                        UndoBar(
+                            text = message.value,
+                            actionLabel = "Undo",
+                            onAction = {},
+                            onDismiss = {},
+                        )
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(200)
+        message.value = "Item deleted"
+        compose.mainClock.advanceTimeBy(48)
+        capture("motion-undo-48ms.png")
+        compose.mainClock.advanceTimeBy(120)
+        capture("motion-undo-168ms.png")
+        compose.mainClock.autoAdvance = true
+        compose.mainClock.advanceTimeBy(600)
+        capture("motion-undo-settled.png")
+    }
 
     /**
      * Frames of a sheet coming up, at three points in the rise. A still render of a
