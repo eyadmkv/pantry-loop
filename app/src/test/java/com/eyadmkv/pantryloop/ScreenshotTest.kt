@@ -1564,6 +1564,40 @@ class ScreenshotTest {
     @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
     fun arabicLongSettingsLargeText() = longArabicSettings("arabic-long-settings-1.5x.png", 1.5f)
 
+    /**
+     * Frames of a sheet coming up, at three points in the rise. A still render of a
+     * settled sheet cannot show motion, so the clock is stepped by hand here.
+     */
+    @Test
+    fun sheetRiseFrames() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(
+                    Modifier.padding(padding).fillMaxSize().background(Color(0xFF6E6E73)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    IosSheetSurface(
+                        title = "Filter",
+                        onDismiss = {},
+                        confirmEnabled = true,
+                        detent = SheetDetent.Content,
+                        showConfirm = false,
+                    ) {
+                        Text("Rising")
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(32)
+        capture("motion-sheet-rise-32ms.png")
+        compose.mainClock.advanceTimeBy(96)
+        capture("motion-sheet-rise-128ms.png")
+        compose.mainClock.autoAdvance = true
+        compose.mainClock.advanceTimeBy(800)
+        capture("motion-sheet-rise-settled.png")
+    }
+
 
     @Test
     @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")

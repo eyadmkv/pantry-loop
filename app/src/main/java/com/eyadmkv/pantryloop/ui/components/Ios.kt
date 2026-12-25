@@ -196,9 +196,18 @@ fun Modifier.iosPressableRow(
     val colors = LocalPantryColors.current
     // Pressed is the grey wash; focused is the tint at low alpha, so a keyboard
     // user can see where they are without a ring shifting the row's geometry.
+    // The wash lands the instant the finger does, which is what a native list row
+    // does: waiting for a fade-in reads as lag. It leaves on a short fade, so a tap
+    // that opens a screen does not flash a hard edge on its way out.
+    val wash = if (pressed) 1f else 0f
+    val washAlpha by animateFloatAsState(
+        targetValue = wash,
+        animationSpec = if (pressed) tween(0) else tween(120),
+        label = "rowWash",
+    )
     val background = when {
-        pressed -> pressedColor
         focused -> colors.focus.copy(alpha = 0.14f)
+        washAlpha > 0f -> pressedColor.copy(alpha = pressedColor.alpha * washAlpha)
         else -> Color.Transparent
     }
     return this

@@ -2,6 +2,8 @@ package com.eyadmkv.pantryloop.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -28,6 +30,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -164,6 +171,18 @@ fun IosSheetSurface(
     val scope = rememberCoroutineScope()
     val dragOffset = remember { Animatable(0f) }
     val dismissThreshold = with(density) { 96.dp.toPx() }
+    // A flick dismisses even when it never travelled far: the finger said where it
+    // was going, and making it drag the whole way ignores that.
+    val dismissVelocity = with(density) { 900.dp.toPx() }
+    var dragVelocity by remember { mutableFloatStateOf(0f) }
+    var lastDragTime by remember { mutableLongStateOf(0L) }
+    // The sheet rises into place instead of appearing at full height. It is the
+    // only thing that moves, and it says where the sheet came from.
+    val enter = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        enter.animateTo(0f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow))
+    }
+    val rise = with(density) { 140.dp.toPx() }
 
     Column(
         modifier = modifier
@@ -177,20 +196,48 @@ fun IosSheetSurface(
                     Modifier
                 },
             )
-            .offset { IntOffset(0, dragOffset.value.roundToInt()) }
+            .offset { IntOffset(0, (dragOffset.value + enter.value * rise).roundToInt()) }
             .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.surfaceRaised)
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
+                    onDragStart = {
+                        dragVelocity = 0f
+                        lastDragTime = 0L
+                    },
                     onDragEnd = {
-                        if (dragOffset.value > dismissThreshold) {
+                        if (dragOffset.value > dismissThreshold || dragVelocity > dismissVelocity) {
                             onDismiss()
                         } else {
-                            scope.launch { dragOffset.animateTo(0f) }
+                            // Back to rest on a spring, so a short pull returns with a
+                            // little weight instead of easing like a value change.
+                            scope.launch {
+                                dragOffset.animateTo(
+                                    0f,
+                                    spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+                                )
+                            }
                         }
                     },
-                    onDragCancel = { scope.launch { dragOffset.animateTo(0f) } },
-                    onVerticalDrag = { _, dragAmount ->
+                    onDragCancel = {
+                        scope.launch {
+                            dragOffset.animateTo(
+                                0f,
+                                spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+                            )
+                        }
+                    },
+                    onVerticalDrag = { change, dragAmount ->
+                        // Downward speed from the finger itself, sampled per event, so a
+                        // fast flick reads as intent and a slow pull does not.
+                        val now = change.uptimeMillis
+                        if (lastDragTime != 0L && now > lastDragTime) {
+                            val seconds = (now - lastDragTime) / 1000f
+                            if (seconds > 0f) {
+                                dragVelocity = dragVelocity * 0.6f + (dragAmount / seconds) * 0.4f
+                            }
+                        }
+                        lastDragTime = now
                         val next = (dragOffset.value + dragAmount).coerceAtLeast(0f)
                         scope.launch { dragOffset.snapTo(next) }
                     },
