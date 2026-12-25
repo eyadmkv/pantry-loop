@@ -1868,6 +1868,25 @@ class ScreenshotTest {
         "settings-data-light.png",
     )
 
+    /**
+     * The crash row, which only exists when there is a report to send (DEC-051). The
+     * file is written where the app writes it, so this renders the real condition
+     * rather than a flag forced on.
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun settingsCrashRow() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val report = java.io.File(java.io.File(context.cacheDir, "crash"), "last-crash.txt")
+        report.parentFile?.mkdirs()
+        report.writeText("Pantry Loop crash report\nVersion: 0.9.0 (build 900)\n")
+        try {
+            shellSettings(AppTheme.LIGHT, "settings-crash-row.png")
+        } finally {
+            report.delete()
+        }
+    }
+
     @Test
     @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h2400dp-xxhdpi")
     fun settingsDataSectionArabic() = shellSettings(
