@@ -88,15 +88,10 @@ android {
         buildConfig = true
     }
 
-    // The commit a bug report is about, so a version number in a message can be
-    // matched to a build without asking which APK it was.
-    val gitSha = runCatching {
-        providers.exec {
-            commandLine("git", "rev-parse", "--short=7", "HEAD")
-        }.standardOutput.asText.get().trim()
-    }.getOrNull()?.takeIf { it.isNotEmpty() } ?: "unknown"
+    // The commit this APK was built from, so a bug report naming a version can be
+    // matched to a build. "unknown" is refused for release builds below.
     defaultConfig {
-        buildConfigField("String", "GIT_SHA", "\"$gitSha\"")
+        buildConfigField("String", "GIT_SHA", "\"${gitSha()}\"")
     }
 
 
@@ -187,6 +182,14 @@ dependencies {
  */
 gradle.taskGraph.whenReady {
     val wantsRelease = allTasks.any { it.name == "assembleRelease" || it.name == "bundleRelease" }
+    // A release build whose commit cannot be resolved would ship "unknown" in About,
+    // which is the one thing that line exists to prevent.
+    if (wantsRelease && gitSha() == "unknown") {
+        throw GradleException(
+            "This build has no commit hash because git is not available here, so About would " +
+                "say \"unknown\" and a bug report could not be matched to it. Build from a git checkout.",
+        )
+    }
     if (wantsRelease && android.signingConfigs.findByName("release") == null) {
         throw GradleException(
             "Release signing is not configured, so this build is stopped rather than " +
@@ -196,3 +199,10 @@ gradle.taskGraph.whenReady {
         )
     }
 }
+
+/** The commit this build is from, or "unknown" outside a git checkout. */
+fun gitSha(): String = runCatching {
+    providers.exec {
+        commandLine("git", "rev-parse", "--short=7", "HEAD")
+    }.standardOutput.asText.get().trim()
+}.getOrNull()?.takeIf { it.isNotEmpty() } ?: "unknown"
