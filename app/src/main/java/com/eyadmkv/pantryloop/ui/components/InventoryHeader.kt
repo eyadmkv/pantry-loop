@@ -223,7 +223,10 @@ private fun FilterControl(filterCount: Int, onFilter: () -> Unit) {
     Row(
         modifier = Modifier
             .width(controlWidth)
-            .height(36.dp)
+            // 40 to match the segment beside it: the row is already that tall, so
+            // this costs no layout and stops the two controls reading as different
+            // sizes for no reason.
+            .height(40.dp)
             .clip(RoundedCornerShape(50))
             .background(if (active) colors.tint.copy(alpha = 0.12f) else colors.fill)
             .iosPressable(onFilter)
