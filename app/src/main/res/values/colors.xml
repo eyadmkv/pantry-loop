@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="app_background">#F7F7F2</color>
+    <!-- Must equal PantryColors.canvas: anything else flashes before the first frame. -->
+    <color name="app_background">#F2F2F7</color>
     <color name="ic_launcher_background">#FBF7F1</color>
     <!-- The widget is inflated with its own context, so it cannot borrow the
          app's Compose palette; these two pairs keep it readable in both modes. -->

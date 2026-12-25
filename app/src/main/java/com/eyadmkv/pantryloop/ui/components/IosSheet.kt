@@ -288,7 +288,7 @@ private fun SheetBar(
         } else {
             // The place the tick would have taken, held empty so the headline
             // stays in the middle of the bar rather than sliding toward the edge.
-            Spacer(Modifier.size(44.dp))
+            Spacer(Modifier.touchTarget())
         }
     }
 }
@@ -310,7 +310,7 @@ private fun SheetRoundButton(
     }
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .touchTarget()
             .clip(CircleShape)
             .background(background)
             .then(if (enabled) Modifier.iosPressable(onClick) else Modifier),

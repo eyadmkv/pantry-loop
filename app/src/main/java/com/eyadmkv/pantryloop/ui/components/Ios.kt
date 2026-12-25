@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.TouchTarget
 
 /**
  * iOS building blocks: an inset grouped list on a grey canvas, with the section
@@ -147,6 +149,16 @@ fun IosChevron(tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, modifie
             .then(if (rtl) Modifier.scale(-1f, 1f) else Modifier),
     )
 }
+
+/**
+ * The 48dp floor, on the hit area and not on the drawing.
+ *
+ * iOS asks for 44pt, Android for 48dp, and this app was built with the iOS number
+ * on both. This grows the box a control answers taps in without changing the
+ * glyph, the pill or the circle drawn inside it: what a person sees keeps its
+ * size, and what they have to hit gets the four dp the platform wants.
+ */
+fun Modifier.touchTarget(): Modifier = sizeIn(minWidth = TouchTarget, minHeight = TouchTarget)
 
 /** The single tint token for interactive elements. */
 @Composable
@@ -539,6 +551,7 @@ fun IosActionSheetCard(
                 style = MaterialTheme.typography.labelLarge,
                 color = colors.tint,
                 modifier = Modifier
+                    .touchTarget()
                     .iosPressable(onCancel)
                     .padding(horizontal = 12.dp, vertical = 14.dp),
             )
@@ -609,7 +622,7 @@ fun IosCheck(checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifi
     val colors = LocalPantryColors.current
     Box(
         modifier = modifier
-            .size(24.dp)
+            .touchTarget()
             .iosPressable(onToggle),
         contentAlignment = Alignment.Center,
     ) {

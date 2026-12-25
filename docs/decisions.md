@@ -135,3 +135,55 @@ the same file to the share sheet through a FileProvider content URI in the app's
 cache, with a read grant for the share only. The shopping list already leaves as text
 (see "Added without a planning-document counterpart"); this is the same idea for a
 file, and it is the only way a backup reaches a person who will not install the app.
+
+## DEC-039: Touch targets are 48dp on the hit area, 44 only as a drawing
+
+Date: 2026-12-25. Status: accepted.
+
+The visual layer is iOS's (DEV-002), and iOS asks for 44pt. Android asks for 48dp,
+and until now this build carried the 44 straight across: `ui/theme/Theme.kt` said
+"Every touch target is at least 48" while declaring `TouchTarget = 48.dp` that
+nothing used, so the rule was a comment and every control was 30 to 44.
+
+The rule is now the platform's, applied to the box a control answers taps in, not
+to the box it draws in: `Modifier.touchTarget()` in `ui/components/Ios.kt` puts a
+48dp floor on the hit area and leaves the glyph, pill and circle at their size.
+
+**Measured before the change**, by walking the semantics trees of the real
+composables and taking `boundsInRoot` in dp (xxhdpi, density 3):
+
+| Screen | Under 48dp |
+|---|---|
+| Inventory | search glyph 36x36, segments 130x30, Filter 105.3x36, Add 59.7x44 |
+| Settings | three segmented controls 30dp tall, both switches 51x31, New place / New category 379x44 |
+| Item details | back 40x40, Edit 54.3x40.3, eight action rows 379x44 |
+| Shopping | Add 44x44, Add several 411x44 |
+| Scan | back 40x40, Look up 64x40.3 |
+| Sheets | round Done/Cancel 44x44, action-sheet Cancel 74x46.3, grabber 36x5 |
+| Expiry sheet | 31 day cells 38x38, month arrows 42x42, quick rows 44dp, Clear date 44dp |
+
+**After**: the sheet's round Done/Cancel and the action-sheet Cancel are 48x48, and
+the shopping tick's box is 48 (its circle stays 22). The rest of the table is still
+open and each row is a layout decision, not a one-line change: the segmented
+controls are 36dp tall by design, the action rows and the bar buttons are 44dp by
+design, and the calendar's 38dp cells set the sheet's height. Fixing them means
+choosing a new height for the surface, not just a bigger target, so they are left
+for their own change rather than moved quietly here.
+
+**The calendar arithmetic, for when it is done.** Seven day cells at 48dp is 336dp
+of the 411dp a 360dp-wide phone reports as usable width (360dp window plus the
+`w411dp` qualifier this project renders at), minus the sheet's 20dp side padding:
+371dp available against 336dp needed, so 48dp cells fit with 35dp to spare. At the
+narrowest width the app supports, 320dp (the small-phone bucket), 320 - 40 = 280dp
+against 336dp needed, and they do not fit: the calendar would have to scroll
+horizontally or drop to six columns. That is the decision to make, and it is why
+the day cells are not in this change.
+
+## Records cited but missing
+
+`DEC-038` cites `DEC-032` and `DEC-033` for "a leftover's source, the day it was
+cooked and its shelf life". Neither ID appears in the table above, and the table
+jumps from DEC-022 to DEC-038, so DEC-023 to DEC-037 were never recorded here.
+What the build actually does is in `domain/Leftovers.kt` and `data/Entities.kt`,
+and DEC-022 is the record for the concept. The two missing rows need their author's
+words, not a reconstruction: they are left named and empty rather than filled in.
