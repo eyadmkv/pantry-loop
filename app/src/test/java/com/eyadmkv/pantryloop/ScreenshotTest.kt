@@ -2374,6 +2374,76 @@ class ScreenshotTest {
         capture("shell-home-wide.png")
     }
 
+    /**
+     * The month line on Home (DEC-043): a count, and the name only when one thing
+     * clearly leads. Never a sum, a chart or a percentage.
+     */
+    @Test
+    fun shellHomeWasteLeading() {
+        compose.setContent {
+            Shell(Route.Home, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    HomeScreen(
+                        entries = entries,
+                        needs = emptyList(),
+                        shoppingItems = shopping,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        onOpenInventory = {},
+                        onOpenShopping = {},
+                        waste = com.eyadmkv.pantryloop.domain.WasteSummary(4, "milk"),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("home-waste.png")
+    }
+
+    /** Everything thrown out once: the count alone, nothing said about which. */
+    @Test
+    fun shellHomeWasteNoLeader() {
+        compose.setContent {
+            Shell(Route.Home, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    HomeScreen(
+                        entries = entries,
+                        needs = emptyList(),
+                        shoppingItems = shopping,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        onOpenInventory = {},
+                        onOpenShopping = {},
+                        waste = com.eyadmkv.pantryloop.domain.WasteSummary(3, null),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("home-waste-no-leader.png")
+    }
+
+    @Test
+    fun shellHomeWasteArabic() = arabicShell(AppTheme.LIGHT, 1f, "home-waste-ar.png") {
+        HomeScreen(
+            entries = arabicEntries,
+            needs = emptyList(),
+            shoppingItems = shopping,
+            prefs = UserPrefs(language = AppLanguage.ARABIC),
+            today = today,
+            onOpenItem = {},
+            onAddItem = {},
+            onOpenInventory = {},
+            onOpenShopping = {},
+            waste = com.eyadmkv.pantryloop.domain.WasteSummary(4, "حليب"),
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+
     @Test
     fun shellHomeDark() {
         compose.setContent {

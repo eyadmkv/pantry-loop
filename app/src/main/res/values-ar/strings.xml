@@ -327,6 +327,13 @@
     <string name="action_done">تم</string>
     <string name="settings_places">الأماكن</string>
     <string name="settings_categories">الفئات</string>
+    <string name="home_this_month">هذا الشهر</string>
+    <string name="home_waste_top">غالبًا %1$s</string>
+    <!-- Same word the history uses for a discard (movement_waste, "أُتلف"). -->
+    <plurals name="home_waste_count">
+        <item quantity="one">أُتلف %1$s</item>
+        <item quantity="other">أُتلف %1$s</item>
+    </plurals>
     <string name="settings_windows">نوافذ التذكير</string>
     <string name="settings_windows_desc">يمكن للمكان أن ينبّه أبكر أو أبعد من النافذة في الإعدادات. المجمّد يحتاج مدة أطول من الثلاجة.</string>
     <string name="window_sheet_title">نافذة التذكير</string>

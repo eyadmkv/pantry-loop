@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.R
@@ -52,6 +53,9 @@ fun HomeScreen(
     onAddItem: () -> Unit,
     onOpenInventory: () -> Unit,
     onOpenShopping: () -> Unit,
+    /** What was discarded this month, or an empty summary on a clean month. */
+    waste: com.eyadmkv.pantryloop.domain.WasteSummary =
+        com.eyadmkv.pantryloop.domain.WasteSummary(),
     modifier: Modifier = Modifier,
 ) {
     val locale = currentLocale()
@@ -237,6 +241,47 @@ fun HomeScreen(
                             )
                         }
                         IosChevron()
+                    }
+                }
+            }
+        }
+
+        // A fact about the month, not a score. Nothing at all when nothing was
+        // thrown out: a zero on this screen would be a reproach for doing nothing
+        // wrong (DEC-043).
+        if (!waste.isEmpty) {
+            item(key = "waste-header") {
+                IosSectionHeader(text = stringResource(R.string.home_this_month))
+            }
+            item(key = "waste-card") {
+                SectionCard {
+                    // Two lines, like the Shopping preview above: the count is the
+                    // fact, the name is a footnote to it. Both in ink; the accent on
+                    // this screen belongs to Add.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = SeparatorInset, end = CardInset, top = 12.dp, bottom = 12.dp),
+                    ) {
+                        Text(
+                            // Digits passed as text, not as numbers: formatted as a
+                            // number, an Arabic locale renders Arabic-Indic digits and
+                            // this app shows Western digits in every language (DEC-030).
+                            text = pluralStringResource(
+                                R.plurals.home_waste_count,
+                                waste.count,
+                                waste.count.toString(),
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        waste.topFood?.let { name ->
+                            Text(
+                                text = stringResource(R.string.home_waste_top, name),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }

@@ -307,6 +307,13 @@
     <string name="action_done">Done</string>
     <string name="settings_places">Places</string>
     <string name="settings_categories">Categories</string>
+    <string name="home_this_month">This month</string>
+    <string name="home_waste_top">most often %1$s</string>
+    <!-- "Discarded" is the word the history already uses for one (movement_waste). -->
+    <plurals name="home_waste_count">
+        <item quantity="one">%1$s discarded</item>
+        <item quantity="other">%1$s discarded</item>
+    </plurals>
     <string name="settings_windows">Reminder windows</string>
     <string name="settings_windows_desc">A place can bring things up sooner or later than the window in settings. A freezer needs longer than a fridge.</string>
     <string name="window_sheet_title">Reminder window</string>

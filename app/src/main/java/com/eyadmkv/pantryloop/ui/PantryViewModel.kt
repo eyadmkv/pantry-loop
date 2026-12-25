@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui
 
+import kotlinx.coroutines.flow.map
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -53,6 +54,26 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
 
     val entries: StateFlow<List<InventoryEntry>> =
         repo.observeInventory().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /**
+     * Discards since the first of this month (DEC-043). The month is worked out when
+     * the app opens, which is when a person looks at Home; an app left open across
+     * midnight on the 1st keeps counting the old month until it is opened again.
+     */
+    private val monthStart: Long = java.time.LocalDate.now()
+        .withDayOfMonth(1)
+        .atStartOfDay(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+
+    val waste: StateFlow<com.eyadmkv.pantryloop.domain.WasteSummary> =
+        repo.observeWasteSince(monthStart)
+            .map { com.eyadmkv.pantryloop.domain.summariseWaste(it) }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                com.eyadmkv.pantryloop.domain.WasteSummary(),
+            )
 
     val foods: StateFlow<List<FoodSummary>> =
         repo.observeFoods().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

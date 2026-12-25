@@ -325,3 +325,45 @@ reschedules every reminder, because the window is what decides when they fire.
 **What it does not do.** It does not give a lot its own window: the window is a
 property of where something is kept, not of the thing. Per-item windows would need
 a column on the lot and a control on the item screen, and nobody has asked for that.
+
+## DEC-043: The month's discards, as one line on Home
+
+Date: 2026-12-25. Status: accepted.
+
+The app has recorded every discard since the first build, and the history on an item
+shows them one at a time. Nothing ever put them together, so the only way to know that
+four things went in the bin this month was to remember it. This adds that fact to Home
+and nothing else.
+
+**A count, not a sum.** A pantry discards litres, pieces and packs. Adding them gives a
+number that means nothing, and a percentage or a chart needs a denominator nobody keeps
+(what the household "should" have eaten). "4 discarded" is true without any of that. No
+chart, no bar, no trend, no target.
+
+**The name only when one thing clearly leads.** When one food accounts for at least two
+discards and more than any other, the line under the count says "most often milk". Two
+is the floor because a single discard is a fact about a day, not a pattern; strictly more
+than any other because a tie has no leader and picking one of them would be arbitrary.
+Everything thrown out once, or two things level at the top, gives the count alone with no
+name. The leading name is worked out from the food, not the lot: two cartons of the same
+milk count as one food.
+
+**Nothing at all on a clean month.** A zero would turn a screen that is meant to say what
+needs attention into a scoreboard, and "0 discarded" reads as praise for a month the app
+knows nothing about. The section is simply absent, the same way the shopping preview is
+absent when the list is empty.
+
+**Where it sits.** On Home, below the shopping preview, under a "This month" header, in
+the same card as everything else on that screen. Not a new screen and not a tab: one line
+does not deserve a destination. The wording is the app's existing word for the event
+(`movement_waste`, "Discarded"), not a new one, and the digits are passed as text so an
+Arabic locale keeps Western digits (DEC-030).
+
+**What it costs.** One query: every `WASTE` movement since the first of the month, joined
+to its lot and food. The month is worked out when the app opens, which is when Home is
+looked at; an app left open across midnight on the 1st keeps the old month until it is
+reopened. That is the same staleness every date-derived count on Home already has, and
+fixing it properly means a clock ticker on the screen, which is not worth a line of text.
+
+**What it does not do.** It does not say what was wasted *how much*, does not compare this
+month to last, does not estimate money, and does not encourage. It is a fact, stated once.

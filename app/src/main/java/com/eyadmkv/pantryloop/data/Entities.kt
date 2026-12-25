@@ -249,6 +249,13 @@ data class LotWithFood(
     val categoryName: String?,
 )
 
+/** One discard, for the month's count on Home (DEC-043). */
+data class WasteRow(
+    val foodId: String,
+    val foodName: String,
+    val occurredAt: Long,
+)
+
 /** Projection: stock rolled up per food, for the shopping generator. */
 data class FoodStockRow(
     val foodId: String,

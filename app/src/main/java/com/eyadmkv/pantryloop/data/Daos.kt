@@ -196,6 +196,23 @@ interface MovementDao {
     @Query("SELECT * FROM movements WHERE lotId = :lotId ORDER BY occurredAt")
     suspend fun forLot(lotId: String): List<InventoryMovementEntity>
 
+    /**
+     * Every discard since a moment, with the food it belonged to. The movement is
+     * the record and outlives the lot, so this reaches the food through the lot and
+     * a movement whose lot is gone simply is not counted.
+     */
+    @Query(
+        """
+        SELECT f.id AS foodId, f.name AS foodName, m.occurredAt AS occurredAt
+        FROM movements m
+        JOIN lots l ON l.id = m.lotId
+        JOIN foods f ON f.id = l.foodId
+        WHERE m.kind = 'WASTE' AND m.occurredAt >= :since
+        ORDER BY m.occurredAt DESC
+        """,
+    )
+    fun observeWasteSince(since: Long): Flow<List<WasteRow>>
+
     @Query("SELECT * FROM movements WHERE syncedAt IS NULL ORDER BY occurredAt LIMIT :limit")
     suspend fun pendingSync(limit: Int = 200): List<InventoryMovementEntity>
 

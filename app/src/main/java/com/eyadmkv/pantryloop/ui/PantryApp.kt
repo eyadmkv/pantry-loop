@@ -77,6 +77,7 @@ fun PantryApp(
     val workspaces by vm.workspaces.collectAsStateWithLifecycle()
     val prefs by vm.prefs.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val waste by vm.waste.collectAsStateWithLifecycle()
     val loaded by vm.loaded.collectAsStateWithLifecycle()
     val scanState by vm.scanState.collectAsStateWithLifecycle()
     val today = remember { LocalDate.now() }
@@ -194,6 +195,7 @@ fun PantryApp(
                     },
                     onOpenInventory = { stack.clear(); stack.add(Route.Inventory) },
                     onOpenShopping = { stack.clear(); stack.add(Route.Shopping) },
+                    waste = waste,
                 )
 
                 Route.Inventory -> InventoryRoute(

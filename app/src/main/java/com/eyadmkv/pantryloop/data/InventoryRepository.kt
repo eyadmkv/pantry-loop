@@ -57,6 +57,9 @@ class InventoryRepository(
 
     fun observeLocations(): Flow<List<StorageLocationEntity>> = locations.observeAll()
 
+    /** Every discard since a moment, for the month's count on Home (DEC-043). */
+    fun observeWasteSince(since: Long): Flow<List<WasteRow>> = movements.observeWasteSince(since)
+
     /** The workspaces this device holds. Personal today; a household later (screens.md §7). */
     fun observeWorkspaces(): Flow<List<com.eyadmkv.pantryloop.data.WorkspaceEntity>> =
         db.workspaceDao().observeAll()
