@@ -558,3 +558,29 @@ update installs, and every user has to start again. Custody is therefore part of
 release, not paperwork: two copies of the file in places the owner controls, the
 password in the vault, and the fingerprint in `docs/release.md` so any copy can be
 checked before it is trusted.
+
+## DEC-049: A missing migration fails the app; it does not empty it
+
+Date: 2026-12-25. Status: accepted.
+
+`AppDatabase.build` carried `fallbackToDestructiveMigration()`. Its effect: if a
+schema change ever shipped without the migration that goes with it, Room would drop
+every table, create empty ones, and open the app as though this were a new install.
+No error, no warning, and nothing left to recover. It was there because it makes
+early development cheap, when the only database in existence is on the developer's
+own phone and can be thrown away.
+
+That trade stops being acceptable the moment the app is in someone else's hands. The
+database is the entire product here: there is no server holding a copy, and the
+backup file only exists if the person made one. An empty screen after an update is
+not a bug they report, it is the day they stop using the app.
+
+The fallback is gone. A missing migration now throws when the database is opened,
+which in practice means it is caught by the migration tests, or by a build run before
+it is handed out, instead of by the person whose pantry disappears.
+
+`DatabaseVersionTest` holds the three cases, all against files the app itself created:
+a database from a newer build fails and keeps its rows; a database one version ahead
+with no migration registered fails and keeps its rows; and the same file opened with
+`fallbackToDestructiveMigration()` succeeds and loses them. The third is the control,
+kept so the reason for removing the line is a failing assertion and not a comment.

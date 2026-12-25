@@ -7,6 +7,9 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** The schema version this build ships. One place, so a test cannot drift from it. */
+const val DATABASE_VERSION = 8
+
 @Database(
     entities = [
         CategoryEntity::class,
@@ -18,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ShoppingListItemEntity::class,
         WorkspaceEntity::class,
     ],
-    version = 8,
+    version = DATABASE_VERSION,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -155,7 +158,10 @@ abstract class AppDatabase : RoomDatabase() {
                         )
                     }
                 })
-                .fallbackToDestructiveMigration()
+                // No fallbackToDestructiveMigration: a schema change that ships
+                // without its migration must fail loudly, in front of whoever is
+                // testing it, rather than drop every table and start empty in front
+                // of someone whose pantry is in there (DEC-049).
                 .build()
     }
 }
