@@ -493,7 +493,7 @@ fun StockLedgerRow(
             quantityUnit = null
         }
     }
-    val status = entry.expiryStatus(today, windowDays)
+    val status = entry.expiryStatus(today, entry.effectiveWindow(windowDays))
     val expiryParts = entry.expiryDate?.let { formatDateParts(it, locale) }
     // One line has to hold the date in both languages. Arabic month names are long
     // enough to clip, so the row uses a numeric day/month there and keeps the

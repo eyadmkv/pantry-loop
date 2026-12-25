@@ -270,6 +270,7 @@ fun PantryApp(
                     onTheme = { vm.setTheme(it) },
                     onWindowDays = { vm.setWindowDays(it) },
                     onReminders = { enabled -> vm.setReminders(enabled) },
+                    onPlaceWindow = { placeId, days -> vm.setPlaceWindow(placeId, days) },
                     onCheckForUpdates = { enabled -> vm.setCheckForUpdates(enabled) },
                     currentVersion = currentVersion,
                     // Null until a check has found something newer, or for good when

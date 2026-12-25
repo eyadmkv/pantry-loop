@@ -1,5 +1,9 @@
 package com.eyadmkv.pantryloop.ui.screens
 
+import com.eyadmkv.pantryloop.domain.suggestedWindow
+import com.eyadmkv.pantryloop.ui.components.IosActionSheet
+import com.eyadmkv.pantryloop.ui.components.iosPressableRow
+import com.eyadmkv.pantryloop.ui.components.IosChevron
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +65,8 @@ fun SettingsScreen(
     onTheme: (AppTheme) -> Unit,
     onWindowDays: (Int) -> Unit,
     onReminders: (Boolean) -> Unit,
+    /** A place's own window, or null to inherit the one in settings (DEC-042). */
+    onPlaceWindow: (String, Int?) -> Unit = { _, _ -> },
     onCheckForUpdates: (Boolean) -> Unit = {},
     /** The version installed, and the newest one a check has found, if any. */
     currentVersion: String = "",
@@ -78,6 +84,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val colors = com.eyadmkv.pantryloop.ui.theme.LocalPantryColors.current
     // The file the person picked, already parsed, waiting for a yes. Parsing happens
     // in the picker callback rather than in composition: the picker accepts any file,
     // so a photo or a stray JSON will arrive here eventually, and a parse that throws
@@ -88,6 +95,7 @@ fun SettingsScreen(
     var openPlace by remember { mutableStateOf<ManageRow?>(null) }
     var openCategory by remember { mutableStateOf<ManageRow?>(null) }
     var creatingPlace by remember { mutableStateOf(false) }
+    var windowFor by remember { mutableStateOf<StorageLocationEntity?>(null) }
     var creatingCategory by remember { mutableStateOf(false) }
 
     // Reminders cannot appear without notification permission on Android 13+, and
@@ -381,6 +389,49 @@ fun SettingsScreen(
                 onNew = { creatingPlace = true },
             )
 
+            IosSectionHeader(text = stringResource(R.string.settings_windows))
+            SectionCard {
+                Text(
+                    text = stringResource(R.string.settings_windows_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
+                )
+                val activePlaces = locations.filter { it.deletedAt == null }.sortedBy { it.sortOrder }
+                activePlaces.forEach { place ->
+                    IosSeparator()
+                    val own = place.windowDays
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .iosPressableRow(colors.fill) { windowFor = place }
+                            .heightIn(min = 48.dp)
+                            .padding(start = SeparatorInset, end = CardInset),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = locationLabel(place.key, place.name) ?: place.name.orEmpty(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = if (own == null) {
+                                stringResource(R.string.window_inherit, prefs.windowDays)
+                            } else {
+                                stringResource(R.string.window_days_own, own)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        IosChevron()
+                    }
+                }
+            }
+
             IosSectionHeader(text = stringResource(R.string.settings_categories))
             ManageSection(
                 rows = categoryRows,
@@ -575,6 +626,36 @@ fun SettingsScreen(
             actionLabel = stringResource(R.string.undo),
             onAction = { undoRestore({ restored = null }, { status = it }) },
             onDismiss = { restored = null },
+        )
+    }
+
+    // The window sheet: the value the place has now is marked, and the value this
+    // place would sensibly take is offered first (DEC-042). The app does not apply
+    // that suggestion by itself - it shows it and waits to be told.
+    val windowPlace = windowFor
+    if (windowPlace != null) {
+        val suggested = suggestedWindow(windowPlace.key)
+        val choices: List<Pair<String, Int?>> = buildList {
+            add(stringResource(R.string.window_inherit, prefs.windowDays) to null)
+            if (suggested != null && suggested != prefs.windowDays) {
+                add(stringResource(R.string.window_days_suggested, suggested) to suggested)
+            }
+            listOf(3, 5, 7, 14, 30)
+                .filter { it != prefs.windowDays && it != suggested }
+                .forEach { add(stringResource(R.string.window_days_own, it) to it) }
+        }
+        IosActionSheet(
+            title = stringResource(R.string.window_sheet_title),
+            options = choices.map { (label, days) ->
+                label to {
+                    onPlaceWindow(windowPlace.id, days)
+                    windowFor = null
+                }
+            },
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { windowFor = null },
+            selectedIndex = choices.indexOfFirst { it.second == windowPlace.windowDays }
+                .takeIf { it >= 0 },
         )
     }
 

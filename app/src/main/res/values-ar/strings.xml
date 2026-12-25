@@ -326,6 +326,13 @@
     <string name="action_done">تم</string>
     <string name="settings_places">الأماكن</string>
     <string name="settings_categories">الفئات</string>
+    <string name="settings_windows">نوافذ التذكير</string>
+    <string name="settings_windows_desc">يمكن للمكان أن ينبّه أبكر أو أبعد من النافذة في الإعدادات. المجمّد يحتاج مدة أطول من الثلاجة.</string>
+    <string name="window_sheet_title">نافذة التذكير</string>
+    <string name="window_inherit">مثل الإعدادات (%1$d أيام)</string>
+    <string name="window_days_own">%1$d أيام</string>
+    <string name="window_days_suggested">%1$d أيام، مقترحة هنا</string>
+    <string name="window_inherits_short">مثل الإعدادات</string>
     <string name="manage_new_place">مكان جديد</string>
     <string name="manage_new_category">فئة جديدة</string>
     <string name="manage_place_title">مكان</string>

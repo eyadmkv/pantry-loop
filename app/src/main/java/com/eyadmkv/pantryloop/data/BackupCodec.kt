@@ -16,6 +16,10 @@ import java.time.Instant
  * backup that only the app can read is not a backup: the point of it is to outlive
  * the app.
  *
+ * Schema 3 adds a place's own reminder window (DEC-042). A schema 2 file still
+ * restores: a place with no window in the file inherits the one in settings, which
+ * is exactly what every place did in that build.
+ *
  * Schema 2 adds what schema 1 dropped: the leftover's own fields (source, the day
  * it was cooked, its shelf life), the archive tombstone on categories, places and
  * shopping lists, the place names snapshotted on movements, and the movement's
@@ -27,7 +31,7 @@ import java.time.Instant
  */
 object BackupCodec {
 
-    const val SCHEMA_VERSION = 2
+    const val SCHEMA_VERSION = 3
 
     /** How many of each thing a file holds, or a database holds. */
     data class Counts(
@@ -86,6 +90,7 @@ object BackupCodec {
                     loc.name?.let { put("name", it) }
                     put("sortOrder", loc.sortOrder)
                     loc.deletedAt?.let { put("deletedAt", it) }
+                    loc.windowDays?.let { put("windowDays", it) }
                 })
             }
         })
@@ -242,6 +247,9 @@ object BackupCodec {
                 name = o.optString("name", null),
                 sortOrder = o.optInt("sortOrder", 0),
                 deletedAt = o.optLongOrNull("deletedAt"),
+                // Absent in a schema 1 or 2 file, and absent means "inherit the
+                // window in settings", which is what those builds did (DEC-042).
+                windowDays = o.optIntOrNull("windowDays"),
             )
         }
 
@@ -367,4 +375,8 @@ object BackupCodec {
     /** A JSON null, a missing key and 0 all mean "no value" for an optional epoch millis. */
     private fun JSONObject.optLongOrNull(key: String): Long? =
         if (has(key) && !isNull(key)) getLong(key).takeIf { it > 0L } else null
+
+    /** Absent or null both mean "no value here", which for a window means inherit. */
+    private fun JSONObject.optIntOrNull(key: String): Int? =
+        if (has(key) && !isNull(key)) getInt(key).takeIf { it > 0 } else null
 }

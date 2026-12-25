@@ -95,7 +95,7 @@ class BackupCodecTest {
         ),
         locations = listOf(
             StorageLocationEntity(id = "loc-pantry", key = "pantry", sortOrder = 1),
-            StorageLocationEntity(id = "loc-fridge", key = "fridge", sortOrder = 2),
+            StorageLocationEntity(id = "loc-fridge", key = "fridge", sortOrder = 2, windowDays = 3),
             StorageLocationEntity(id = "loc-gone", key = null, name = "Garage", sortOrder = 3, deletedAt = now),
         ),
         lists = listOf(
@@ -135,6 +135,22 @@ class BackupCodecTest {
         assertNotNull(decoded.locations.single { it.id == "loc-gone" }.deletedAt)
         assertNotNull(decoded.lists.single { it.id == "list-gone" }.deletedAt)
         assertNull(decoded.categories.single { it.id == "cat-dairy" }.deletedAt)
+    }
+
+    @Test
+    fun `a place keeps its own reminder window through a round trip`() {
+        val decoded = BackupCodec.decode(BackupCodec.encode(snapshot()))
+        assertEquals(3, decoded.locations.single { it.id == "loc-fridge" }.windowDays)
+        // The one that never had a window still has none, which is what inherit means.
+        assertNull(decoded.locations.single { it.id == "loc-pantry" }.windowDays)
+    }
+
+    @Test
+    fun `a schema 1 file gives every place no window so they all inherit`() {
+        val json = javaClass.getResourceAsStream("/backup-schema-1.json")!!
+            .bufferedReader().use { it.readText() }
+        val ok = BackupCodec.inspect(json) as BackupCodec.Parsed.Ok
+        assertTrue(ok.snapshot.locations.all { it.windowDays == null })
     }
 
     @Test

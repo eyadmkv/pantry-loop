@@ -175,6 +175,13 @@ data class StorageLocationEntity(
     val version: Long = 0,
     /** Archived rather than deleted: lots keep their history and their movements. */
     val deletedAt: Long? = null,
+    /**
+     * How many days before its expiry a thing kept here should be brought up
+     * (DEC-042). Null means the place inherits the window in settings, which is
+     * what every place did before this column existed, so an upgrade changes
+     * nothing until someone sets a window here on purpose.
+     */
+    val windowDays: Int? = null,
 )
 
 @Entity(tableName = "shopping_lists")
@@ -231,6 +238,8 @@ data class LotWithFood(
     val locationId: String?,
     val locationKey: String?,
     val locationName: String?,
+    /** The place's own reminder window, or null when it inherits the global one. */
+    val locationWindowDays: Int?,
     val source: String?,
     val madeOn: String?,
     val shelfLifeDays: Int?,

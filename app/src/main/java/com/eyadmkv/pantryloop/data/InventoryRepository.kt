@@ -649,6 +649,19 @@ class InventoryRepository(
     }
 
     /**
+     * A place's own reminder window (DEC-042). Null means it inherits the one in
+     * settings, which is where every place starts. Any place may have one, seeded or
+     * user-defined: the app does not decide that a garage shelf must not have an
+     * opinion, it only declines to guess one for it.
+     */
+    suspend fun setLocationWindow(id: String, days: Int?): Boolean = db.withTransaction {
+        val target = locations.byId(id) ?: return@withTransaction false
+        if (target.deletedAt != null) return@withTransaction false
+        locations.setWindow(id, days?.coerceIn(1, 365))
+        true
+    }
+
+    /**
      * Archive a place. The lots in it are moved to "no place" rather than deleted,
      * so nothing is lost and nothing points at a room that no longer exists.
      */
@@ -910,6 +923,7 @@ private fun LotWithFood.toEntry(): InventoryEntry = InventoryEntry(
     locationKey = locationKey,
     locationName = locationName,
     locationId = locationId,
+    placeWindowDays = locationWindowDays,
     categoryId = categoryId,
     source = source?.let {
         runCatching { com.eyadmkv.pantryloop.domain.LotSource.valueOf(it) }

@@ -119,7 +119,7 @@ fun ItemDetailsScreen(
     val locale = currentLocale()
     val tint = iosTint()
     val place = locationLabel(entry.locationKey, entry.locationName)
-    val status = entry.expiryStatus(today, prefs.windowDays)
+    val status = entry.expiryStatus(today, entry.effectiveWindow(prefs.windowDays))
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(

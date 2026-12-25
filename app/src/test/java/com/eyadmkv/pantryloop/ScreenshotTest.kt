@@ -1510,6 +1510,7 @@ class ScreenshotTest {
         prefs: UserPrefs = UserPrefs(),
         latestVersion: String? = null,
         scrollTo: String? = null,
+        places: List<com.eyadmkv.pantryloop.data.StorageLocationEntity> = locations,
     ) {
         compose.setContent {
             Shell(Route.Settings, theme) { padding ->
@@ -1532,7 +1533,7 @@ class ScreenshotTest {
                                 updatedAt = 0L,
                             ),
                         ),
-                        locations = locations,
+                        locations = places,
                         categories = categories,
                         entries = entries,
                         placeActions = com.eyadmkv.pantryloop.ui.screens.ManageActions(
@@ -1656,6 +1657,33 @@ class ScreenshotTest {
         AppTheme.LIGHT,
         "settings-updates-off.png",
         prefs = UserPrefs(checkForUpdates = false),
+    )
+
+    /**
+     * The reminder windows: one place with its own, one inheriting, one place nobody
+     * has an opinion about inheriting on purpose (DEC-042).
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun settingsWindows() = shellSettings(
+        AppTheme.LIGHT,
+        "settings-windows.png",
+        prefs = UserPrefs(windowDays = 5),
+        scrollTo = "14 days",
+        places = listOf(
+            com.eyadmkv.pantryloop.data.StorageLocationEntity(
+                id = "loc-fridge", key = "fridge", sortOrder = 0, windowDays = 3,
+            ),
+            com.eyadmkv.pantryloop.data.StorageLocationEntity(
+                id = "loc-pantry", key = "pantry", sortOrder = 1,
+            ),
+            com.eyadmkv.pantryloop.data.StorageLocationEntity(
+                id = "loc-freezer", key = "freezer", sortOrder = 2, windowDays = 14,
+            ),
+            com.eyadmkv.pantryloop.data.StorageLocationEntity(
+                id = "loc-garage", name = "Garage shelf", sortOrder = 3,
+            ),
+        ),
     )
 
     @Test

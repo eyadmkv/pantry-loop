@@ -284,3 +284,44 @@ and including the 66a8a18 debug build of 25 December - were signed with the key
 that is now in the repository, so the next build installs over them without an
 uninstall. A phone carrying a build signed by a *different* key still needs one
 uninstall, once.
+
+## DEC-042: A place may carry its own reminder window
+
+Date: 2026-12-25. Status: accepted. Extends the reminder divergence above rather
+than reversing it.
+
+The window was one number in settings: "expiring soon" was whatever that number
+said, for everything. That is wrong at both ends of a kitchen. Five days is late
+for milk and absurd for a freezer: either the freezer shouts for a fortnight about
+everything in it, or the fridge says nothing until the day. The place is what tells
+these apart, and the app has known each lot's place since the first build.
+
+**A place may now have a window of its own.** Null means it inherits the one in
+settings, and null is what every place has after the upgrade, so nothing changes
+underneath the owner until they set something on purpose. One job per lot is
+unchanged; what changes is the day that job fires for a lot in a place with a
+window.
+
+**The three places with an opinion, and the ones without.** When a place is given a
+window, the sheet offers 3 days for the fridge, 7 for the pantry and 14 for the
+freezer first, because those are the numbers those places mean. It offers them; it
+does not apply them. A place nobody has thought about - a garage shelf, a spice
+drawer, a name the owner invented this morning - inherits the settings window and
+the screen says so in those words. Guessing a number for a place with no history is
+worse than leaving it alone.
+
+**Where the window applies.** Everywhere the old one did, because a window that
+governs the reminder but not the amber marker would make the app contradict itself:
+the row's status and its colour, the urgency order in the list and on Home, the
+counts on Home, the item screen, the reminder that fires, and the widget. The list
+now sorts a freezer lot above a pantry lot with the same date, which is the point.
+
+**What it costs.** A column on `locations`, nullable, added by migration 7 to 8 with
+no default, so the upgrade is an ALTER and every existing row reads as inherit. The
+backup file goes to schema 3 with the same field; a schema 1 or 2 file restores with
+no window on any place, which is what those builds did. Changing a window
+reschedules every reminder, because the window is what decides when they fire.
+
+**What it does not do.** It does not give a lot its own window: the window is a
+property of where something is kept, not of the thing. Per-item windows would need
+a column on the lot and a control on the item screen, and nobody has asked for that.

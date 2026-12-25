@@ -155,7 +155,6 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
     <string name="settings_expiry_window">Expiring soon window</string>
-    <string name="window_days">%1$d days</string>
     <string name="settings_reminders">Expiry reminders</string>
     <string name="settings_reminders_desc">One reminder per item, the day it enters the warning window.</string>
     <string name="settings_account">Account</string>
@@ -307,6 +306,13 @@
     <string name="action_done">Done</string>
     <string name="settings_places">Places</string>
     <string name="settings_categories">Categories</string>
+    <string name="settings_windows">Reminder windows</string>
+    <string name="settings_windows_desc">A place can bring things up sooner or later than the window in settings. A freezer needs longer than a fridge.</string>
+    <string name="window_sheet_title">Reminder window</string>
+    <string name="window_inherit">Same as settings (%1$d days)</string>
+    <string name="window_days_own">%1$d days</string>
+    <string name="window_days_suggested">%1$d days, suggested here</string>
+    <string name="window_inherits_short">Same as settings</string>
     <string name="manage_new_place">New place</string>
     <string name="manage_new_category">New category</string>
     <string name="manage_place_title">Place</string>

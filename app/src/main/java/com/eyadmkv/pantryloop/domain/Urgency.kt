@@ -23,8 +23,14 @@ object Urgency {
 
     const val DEFAULT_WINDOW_DAYS = 3
 
+    /**
+     * The tier for one entry, with the window that applies to it rather than the one
+     * in settings (DEC-042): a freezer's fortnight and a fridge's three days are
+     * both "soon" for the thing sitting in them.
+     */
     fun tier(entry: InventoryEntry, today: LocalDate, windowDays: Int): UrgencyTier {
-        return when (entry.expiryStatus(today, windowDays)) {
+        val window = entry.effectiveWindow(windowDays)
+        return when (entry.expiryStatus(today, window)) {
             ExpiryStatus.EXPIRED -> UrgencyTier.EXPIRED
             ExpiryStatus.EXPIRING_SOON -> UrgencyTier.EXPIRING_SOON
             else -> when {

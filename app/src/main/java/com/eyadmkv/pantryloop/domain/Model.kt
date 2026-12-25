@@ -40,6 +40,22 @@ enum class UrgencyTier { EXPIRED, EXPIRING_SOON, OUT, LOW, LATER, NO_DATE }
 enum class LotSource { PURCHASE, LEFTOVER }
 
 /** One physical lot, joined with its food definition and storage location. */
+/**
+ * What a place's own window would sensibly be, offered as the first choice when
+ * someone opens it and applies only if they take it (DEC-042).
+ *
+ * Only the three places every pantry has an opinion about are here. A garage shelf
+ * and a spice drawer inherit the window in settings on purpose: guessing a number
+ * for a place nobody has thought about is worse than leaving it alone, and the
+ * screen says which of the two it is doing.
+ */
+fun suggestedWindow(placeKey: String?): Int? = when (placeKey) {
+    "fridge" -> 3
+    "pantry" -> 7
+    "freezer" -> 14
+    else -> null
+}
+
 data class InventoryEntry(
     val lotId: String,
     val foodId: String,
@@ -54,6 +70,8 @@ data class InventoryEntry(
     val locationName: String?,
     /** The place's row id, so Settings can count what is in a place exactly. */
     val locationId: String? = null,
+    /** The place's own reminder window, or null when it inherits the global one. */
+    val placeWindowDays: Int? = null,
     val categoryId: String? = null,
     val categoryKey: String? = null,
     val categoryName: String? = null,
@@ -84,6 +102,13 @@ data class InventoryEntry(
                 }
             }
         }
+
+    /**
+     * The window that applies to this lot: the place's own if it has one, the one
+     * in settings if it does not (DEC-042). One number cannot serve milk and frozen
+     * meat, and the place is what tells them apart.
+     */
+    fun effectiveWindow(globalWindowDays: Int): Int = placeWindowDays ?: globalWindowDays
 
     fun expiryStatus(today: LocalDate, windowDays: Int): ExpiryStatus {
         val date = expiryDate ?: return ExpiryStatus.NO_DATE

@@ -61,8 +61,14 @@ fun HomeScreen(
         tier == UrgencyTier.EXPIRED || tier == UrgencyTier.EXPIRING_SOON ||
             tier == UrgencyTier.OUT || tier == UrgencyTier.LOW
     }
-    val expired = entries.count { it.expiryStatus(today, prefs.windowDays) == com.eyadmkv.pantryloop.domain.ExpiryStatus.EXPIRED }
-    val soon = entries.count { it.expiryStatus(today, prefs.windowDays) == com.eyadmkv.pantryloop.domain.ExpiryStatus.EXPIRING_SOON }
+    val expired = entries.count {
+        it.expiryStatus(today, it.effectiveWindow(prefs.windowDays)) ==
+            com.eyadmkv.pantryloop.domain.ExpiryStatus.EXPIRED
+    }
+    val soon = entries.count {
+        it.expiryStatus(today, it.effectiveWindow(prefs.windowDays)) ==
+            com.eyadmkv.pantryloop.domain.ExpiryStatus.EXPIRING_SOON
+    }
     val out = entries.count { it.isOut }
     val unchecked = shoppingItems.count { !it.isChecked }
 

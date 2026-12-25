@@ -457,6 +457,19 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
     fun setTheme(theme: AppTheme) = viewModelScope.launch { prefsStore.setTheme(theme) }
     fun setWindowDays(days: Int) = viewModelScope.launch { prefsStore.setWindowDays(days) }
 
+    /**
+     * A place's own window, or null to send it back to inheriting the one in
+     * settings (DEC-042). Every reminder for a lot in that place is rescheduled,
+     * because the window is what decides when they fire.
+     */
+    fun setPlaceWindow(placeId: String, days: Int?) {
+        viewModelScope.launch {
+            if (repo.setLocationWindow(placeId, days)) {
+                rescheduleReminders()
+            }
+        }
+    }
+
     /** Turning this off silences the gate and the notice: no request is made at all. */
     fun setCheckForUpdates(enabled: Boolean) {
         viewModelScope.launch { prefsStore.setCheckForUpdates(enabled) }
@@ -477,7 +490,11 @@ class PantryViewModel(application: Application) : AndroidViewModel(application) 
     private fun scheduleReminder(lotId: String, name: String, expiryDate: LocalDate?) {
         val current = prefs.value
         if (!current.remindersEnabled) return
-        ExpiryReminders.schedule(getApplication(), lotId, name, expiryDate, current.windowDays)
+        // The lot's own place decides the window; settings is the fallback (DEC-042).
+        val window = entries.value.firstOrNull { it.lotId == lotId }
+            ?.effectiveWindow(current.windowDays)
+            ?: current.windowDays
+        ExpiryReminders.schedule(getApplication(), lotId, name, expiryDate, window)
     }
 
     // ---------- backup ----------

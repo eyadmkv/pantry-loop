@@ -145,6 +145,7 @@ interface LotDao {
                l.locationId AS locationId,
                loc.key AS locationKey,
                loc.name AS locationName,
+               loc.windowDays AS locationWindowDays,
                f.categoryId AS categoryId,
                cat.key AS categoryKey,
                cat.name AS categoryName
@@ -221,6 +222,9 @@ interface LocationDao {
 
     @Query("UPDATE locations SET name = :name WHERE id = :id")
     suspend fun rename(id: String, name: String)
+
+    @Query("UPDATE locations SET windowDays = :days, version = version + 1 WHERE id = :id")
+    suspend fun setWindow(id: String, days: Int?)
 
     @Query("UPDATE locations SET deletedAt = :at, version = version + 1 WHERE id = :id")
     suspend fun softDelete(id: String, at: Long)

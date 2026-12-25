@@ -84,8 +84,15 @@ object ExpiryReminders {
         WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
     }
 
+    /**
+     * One job per lot, each with the window that applies to its place rather than
+     * the one in settings (DEC-042). A freezer lot is brought up a fortnight out and
+     * a fridge lot three days out, from the same pass.
+     */
     fun scheduleAll(context: Context, entries: List<InventoryEntry>, windowDays: Int) {
-        entries.forEach { schedule(context, it.lotId, it.name, it.expiryDate, windowDays) }
+        entries.forEach {
+            schedule(context, it.lotId, it.name, it.expiryDate, it.effectiveWindow(windowDays))
+        }
     }
 
     fun notificationId(lotId: String): Int = NOTIFICATION_ID_BASE + (lotId.hashCode() and 0xFFF)

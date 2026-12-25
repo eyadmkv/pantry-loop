@@ -58,6 +58,7 @@ class LeftoverMigrationTest {
             AppDatabase.MIGRATION_4_5,
             AppDatabase.MIGRATION_5_6,
             AppDatabase.MIGRATION_6_7,
+            AppDatabase.MIGRATION_7_8,
         )
         .allowMainThreadQueries()
         .build()
@@ -132,6 +133,25 @@ class LeftoverMigrationTest {
             raw.execSQL("DROP TABLE `lots`")
             raw.execSQL("ALTER TABLE `lots_v6` RENAME TO `lots`")
             indexes.forEach { raw.execSQL(it) }
+
+            // The places table too: version 6 predates DEC-042, so it had no window
+            // column, and a 7 to 8 migration that adds one has to find it missing.
+            raw.execSQL(
+                "CREATE TABLE `locations_v6` (`id` TEXT NOT NULL, `key` TEXT, `name` TEXT, " +
+                    "`sortOrder` INTEGER NOT NULL, `workspaceId` TEXT NOT NULL, " +
+                    "`version` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`))",
+            )
+            raw.execSQL(
+                "INSERT INTO `locations_v6` (id, key, name, sortOrder, workspaceId, version, deletedAt) " +
+                    "SELECT id, key, name, sortOrder, workspaceId, version, deletedAt FROM `locations`",
+            )
+            // A place that existed in that build, so the upgrade has one to leave alone.
+            raw.execSQL(
+                "INSERT OR IGNORE INTO `locations_v6` (id, key, name, sortOrder, workspaceId, version, deletedAt) " +
+                    "VALUES ('loc-fridge', 'fridge', NULL, 1, 'local', 0, NULL)",
+            )
+            raw.execSQL("DROP TABLE `locations`")
+            raw.execSQL("ALTER TABLE `locations_v6` RENAME TO `locations`")
             raw.execSQL("PRAGMA user_version = 6")
         }
 
@@ -147,6 +167,11 @@ class LeftoverMigrationTest {
         assertEquals(LocalDate.of(2027, 1, 4), milkRow.expiryDate)
         assertEquals(LotSource.PURCHASE, milkRow.source)
         assertNull(milkRow.madeOn)
+
+        // DEC-042: a place that existed before the window column has none, which is
+        // how it inherits the window in settings. The upgrade changes nothing.
+        val fridge = after.locationDao().all().single { it.id == "loc-fridge" }
+        assertNull(fridge.windowDays)
 
         val spinachRow = rows.first { it.name == "Spinach" }
         assertEquals(spinach, spinachRow.lotId)
