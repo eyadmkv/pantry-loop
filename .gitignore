@@ -13,3 +13,9 @@ app/build/
 
 # Kotlin build tool scratch
 .kotlin/
+
+# Release signing material never enters the repository (DEC-042). The debug key in
+# signing/ is the one exception, and it is for local builds only (DEC-041).
+/keystore.properties
+*.jks
+*.keystore

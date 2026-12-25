@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -23,6 +25,22 @@ android {
     // per machine in ~/.android, and an update signed by a new one cannot install
     // over the old: Android refuses it and the only way in is an uninstall, which
     // takes the database with it.
+    // Release signing (DEC-048). The release key is not in this repository and never
+    // will be: a published build signed with a key anyone can download is a build
+    // anyone can forge an update for. The key's path and passwords come from the
+    // environment, or from keystore.properties when a person builds by hand.
+    // keystore.properties is gitignored; docs/release.md says what goes in it.
+    val releaseSigning = Properties().apply {
+        val fromFile = rootProject.file("keystore.properties")
+        if (fromFile.exists()) fromFile.inputStream().use { load(it) }
+        mapOf(
+            "storeFile" to System.getenv("PANTRY_LOOP_KEYSTORE"),
+            "storePassword" to System.getenv("PANTRY_LOOP_KEYSTORE_PASSWORD"),
+            "keyAlias" to System.getenv("PANTRY_LOOP_KEY_ALIAS"),
+            "keyPassword" to System.getenv("PANTRY_LOOP_KEY_PASSWORD"),
+        ).forEach { (key, value) -> if (!value.isNullOrBlank()) setProperty(key, value) }
+    }
+
     signingConfigs {
         getByName("debug") {
             storeFile = file("../signing/debug.keystore")
@@ -30,12 +48,24 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (!releaseSigning.getProperty("storeFile").isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+                storeType = "PKCS12"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Null when the key is not configured, which the guard below turns into
+            // a failed build rather than an unsigned APK nobody notices.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -132,4 +162,22 @@ dependencies {
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+/**
+ * A release build without its key must fail, loudly, and say what is missing. The
+ * debug key is for local builds only (DEC-041, DEC-048): an APK signed with it and
+ * handed to someone else can be impersonated by anyone who has the repository.
+ * Checked before any task runs, so it costs nothing when it passes.
+ */
+gradle.taskGraph.whenReady {
+    val wantsRelease = allTasks.any { it.name == "assembleRelease" || it.name == "bundleRelease" }
+    if (wantsRelease && android.signingConfigs.findByName("release") == null) {
+        throw GradleException(
+            "Release signing is not configured, so this build is stopped rather than " +
+                "producing an unsigned APK or one signed with the debug key. Set " +
+                "PANTRY_LOOP_KEYSTORE, PANTRY_LOOP_KEYSTORE_PASSWORD, PANTRY_LOOP_KEY_ALIAS " +
+                "and PANTRY_LOOP_KEY_PASSWORD, or create keystore.properties. See docs/release.md.",
+        )
+    }
 }

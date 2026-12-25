@@ -524,3 +524,37 @@ be dismissed before the one action that matters, and it would say the same sente
 empty state already says, in a place the person cannot act from. The empty state is the
 first-run experience: it is what a new install looks at, it carries the reason and the
 button, and it disappears the moment they use it.
+## DEC-048: The release key lives outside the repository, and this is the last key change
+
+Date: 2026-12-25. Status: accepted.
+
+Every build until now was signed with the debug key in `signing/` (DEC-041). That was
+the right fix for the problem it solved, which was three machines producing three
+keys and updates that would not install. It is the wrong key to hand to other people:
+the certificate and its password are in a public repository, so anyone can sign an
+APK Android treats as an update to the real app, keep the data, and inherit the
+camera and network permissions. The exposure grows with every person who installs.
+
+A release key was generated on 2026-12-25: RSA 4096, SHA256withRSA, valid to 2054, in
+`pantry-loop-release.jks`, alias `pantry-loop-release`, fingerprint
+`F1:01:9E:14:75:05:9F:BE:E9:50:04:D7:15:75:E7:7E:2B:6E:8E:43:3B:86:71:79:A5:12:9C:88:FD:91:DB:45`.
+The file is not in the repository. Its password is in the vault, and `docs/release.md`
+says how to hold both. The build reads the key from the environment or from a
+gitignored `keystore.properties`, and a release build with no key configured stops
+before it does any work rather than producing something unsigned or something signed
+with the debug key.
+
+**What this costs, once.** The certificate changed, so the APK signed with the new key
+cannot install over the ones signed with the old one. Anyone already running a build
+uninstalls once, which takes the database with it, so they should export a backup
+first if the build still runs. This is paid now, on purpose, while the number of
+people holding an APK is one.
+
+**This is the last key change.** A key rotation after other people have installed
+means the same uninstall and the same data loss for all of them, and there is no
+mechanism in a sideloaded app to migrate it. The key above is the app's identity from
+here on. If it is lost rather than rotated, the consequence is identical: no future
+update installs, and every user has to start again. Custody is therefore part of the
+release, not paperwork: two copies of the file in places the owner controls, the
+password in the vault, and the fingerprint in `docs/release.md` so any copy can be
+checked before it is trusted.
