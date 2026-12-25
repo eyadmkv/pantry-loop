@@ -4,14 +4,15 @@ Seven checks, about five minutes on the phone. They are ordered by what would br
 first if the release build is wrong, so stopping early is fine: a failure at step 1
 makes the rest meaningless.
 
-Install it over the build already on the phone. Every build is signed with the key
-in `signing/` (DEC-041), so the install replaces the app and keeps the database. If
-Android refuses it with "app not installed", the phone has a build signed by a
-different key from before that change; uninstall is the only way in and it takes the
-data with it, so export a backup first if that build still runs.
+**If the phone has a build from before 2026-12-25**, it is signed with the old debug
+key and this one will not install over it: uninstall first, and export a backup with
+the old build before you do, because uninstalling takes the database with it. From
+this build onward the key does not change again (DEC-042), so later builds install as
+normal updates.
 
-Both builds report `0.4.0` in About, so the version line does not tell you which one
-is installed. Identify it by the file you installed.
+**Which build is installed** is answered by About, not guessed from the file name:
+the version line reads `Pantry Loop 0.9.0`, and under it a build line reads
+`Build 900 · <commit>` (DEC-050). The commit is the one to quote in a bug report.
 
 ## 1. Cold start
 
@@ -29,7 +30,7 @@ is not usable and nothing below matters.
 Look at Home, then open Inventory.
 
 **Right:** the same items you had before installing, in the same places, with the
-same counts. Settings > About reads Pantry Loop 0.4.0.
+same counts. Settings > About reads Pantry Loop 0.9.0 with a build line under it.
 
 **Wrong:** an empty Inventory, fewer items than before, or a crash when Inventory
 opens. That is the database failing to open, which is the thing a release build is

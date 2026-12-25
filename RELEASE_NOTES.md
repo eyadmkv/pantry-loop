@@ -1,3 +1,61 @@
+# Pantry Loop 0.9.0
+
+The build that can be handed to someone else.
+
+## What is new
+
+**Backup and restore that keeps everything.** The export carried the old tables and
+dropped what arrived after it: a restored leftover came back as a plain purchase with
+no made-on day and no shelf life, and archived places and categories came back live.
+It now carries all of it, plus the place names recorded on a movement. Restoring shows
+what is on the device and what is in the file before anything is replaced, can be
+undone straight afterwards, and the file can leave through the share sheet as well as
+the system file picker.
+
+**A crash leaves a file.** The last uncaught exception is written as plain text with
+the version, the commit, the phone and the stack, and on Android 10 and later it also
+lands in Downloads, so it can be found and sent even if the app will not open. It is
+never sent anywhere by itself.
+
+**A privacy page.** Settings > About links to what actually leaves the phone: a
+barcode to Open Food Facts when you ask for a lookup, a request to GitHub while Check
+for updates is on, and Android's own backup. Everything else stays.
+
+**Settings, rebuilt around the setting that changes what the app does.** The default
+expiry window is first, with the reminder switch inside the same card. Language and
+Theme are rows that open a sheet instead of two controls sitting open on the screen.
+A place can carry its own reminder window. Restore has its own card and its own red.
+
+**A build you can identify.** Version 0.9.0, versionCode 900, and About prints the
+version code and the commit under the version name, so a bug report names a build
+rather than a mood.
+
+**Smaller, and felt on a phone.** 48dp floors on the things that answer taps, haptics
+on the taps that commit, names that wrap to two lines instead of being sliced in
+Arabic, custom places that keep their own name in the Inventory header, an empty state
+that says what to do, and links, reminders and the widget opening the thing they name.
+
+## Upgrading
+
+Two things to know before installing over an older build.
+
+**This is signed with a new key.** The builds before 2026-12-25 used a debug key that
+was in the repository, which anyone could have used to sign an update to the app.
+Switching keys means the first install needs an uninstall, and uninstalling takes the
+database: export a backup with the old build first, and restore it after. This is the
+last key change; see DEC-042.
+
+**A missing migration now stops the app instead of emptying it.** The database
+migrates 7 to 8 in place for the place-window column, and every existing row keeps its
+data. What changed is the failure mode: if a future schema change ever ships without
+its migration, the app will refuse to open rather than silently start empty.
+
+## What this version still does not do
+
+No sync, no server, no account, no household sharing, no Wear app and no separate
+tablet app. Nothing in this build has been checked on a physical phone yet; that is
+what the checklist in `docs/smoke-test-release.md` is for.
+
 # Pantry Loop 0.4.0
 
 Leftovers stop being a label and start being a rule.
