@@ -145,6 +145,7 @@ fun ItemDetailsScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = tint,
                 modifier = Modifier
+                    .touchTarget()
                     .iosPressable(onEdit)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             )

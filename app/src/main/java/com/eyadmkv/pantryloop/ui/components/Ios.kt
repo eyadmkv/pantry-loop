@@ -700,7 +700,7 @@ fun ScreenTitleRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(start = CardInset, end = CardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -714,7 +714,7 @@ fun ScreenTitleRow(
         )
         Row(
             modifier = Modifier
-                .heightIn(min = 44.dp)
+                .heightIn(min = 48.dp)
                 .iosPressable(onAction)
                 .padding(start = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

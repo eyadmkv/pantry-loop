@@ -162,7 +162,7 @@ fun ShoppingScreen(
                             draft = ""
                         }
                     },
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.touchTarget(),
                 ) {
                     Icon(
                         Icons.Outlined.Add,

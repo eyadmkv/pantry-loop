@@ -281,6 +281,7 @@ fun ScanScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = iosTint(),
                 modifier = Modifier
+                    .touchTarget()
                     .iosPressable {
                         val code = manual.trim()
                         if (code.isNotEmpty()) onLookup(code)

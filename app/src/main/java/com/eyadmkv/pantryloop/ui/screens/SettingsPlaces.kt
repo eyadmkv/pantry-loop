@@ -85,7 +85,7 @@ internal fun ManageSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .iosPressable { onOpen(row) }
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -113,7 +113,7 @@ internal fun ManageSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .iosPressable(onNew)
-                .heightIn(min = 44.dp)
+                .heightIn(min = 48.dp)
                 .padding(horizontal = SeparatorInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -241,7 +241,7 @@ internal fun ManageSheetContent(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .padding(vertical = 8.dp),
                 )
                 Box(
@@ -305,7 +305,7 @@ internal fun ManageSheetContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .iosPressable(onArchive)
-                        .heightIn(min = 44.dp),
+                        .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(

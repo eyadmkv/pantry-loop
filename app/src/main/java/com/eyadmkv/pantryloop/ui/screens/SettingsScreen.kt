@@ -277,7 +277,7 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -348,7 +348,7 @@ fun SettingsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -408,7 +408,7 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = SeparatorInset),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -449,7 +449,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .iosPressable { exportLauncher.launch("pantry-loop-backup.json") }
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = SeparatorInset, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -471,7 +471,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .iosPressable { shareBackup() }
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = SeparatorInset, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -493,7 +493,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .iosPressable { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = SeparatorInset, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

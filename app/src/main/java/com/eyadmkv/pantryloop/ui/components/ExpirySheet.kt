@@ -420,6 +420,7 @@ private fun ExpiryCalendar(
                         shownYear = moved.first
                         shownMonth = moved.second
                     }
+                    .touchTarget()
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             )
         }
@@ -437,6 +438,7 @@ private fun CalendarArrow(
         contentDescription = label,
         tint = iosTint(),
         modifier = Modifier
+            .touchTarget()
             .iosPressable(onClick)
             .padding(horizontal = 10.dp, vertical = 10.dp)
             .size(22.dp),
