@@ -532,4 +532,18 @@
         <item quantity="many">%1$s مكانًا</item>
         <item quantity="other">%1$s مكان</item>
     </plurals>
+    <!-- الإعدادات > حول: الصف الذي يفتح شاشة التراخيص. -->
+    <string name="settings_licences">التراخيص</string>
+    <string name="settings_licences_desc">التطبيق والخطوط والأيقونات</string>
+
+    <!-- شاشة التراخيص. -->
+    <string name="licences_title">التراخيص</string>
+    <string name="licences_note">نصوص التراخيص معروضة بالإنجليزية كما نُشرت.</string>
+    <string name="licences_apache">رخصة أباتشي 2.0</string>
+    <string name="licences_apache_desc">Pantry Loop وكل مكتبة فيه</string>
+    <string name="licences_ofl">رخصة الخطوط المفتوحة SIL 1.1</string>
+    <string name="licences_ofl_desc">Almarai و Inter</string>
+    <string name="licences_icons">الأيقونات</string>
+    <string name="licences_isc">Lucide · رخصة ISC</string>
+    <string name="licences_mit">Feather · رخصة MIT</string>
 </resources>

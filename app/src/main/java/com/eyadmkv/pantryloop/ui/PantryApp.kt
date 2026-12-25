@@ -27,6 +27,7 @@ import com.eyadmkv.pantryloop.ui.screens.HomeScreen
 import com.eyadmkv.pantryloop.ui.screens.InventoryScreen
 import com.eyadmkv.pantryloop.ui.screens.ItemDetailsScreen
 import com.eyadmkv.pantryloop.ui.screens.ScanScreen
+import com.eyadmkv.pantryloop.ui.screens.LicencesScreen
 import com.eyadmkv.pantryloop.ui.screens.SettingsScreen
 import com.eyadmkv.pantryloop.ui.screens.ShoppingScreen
 import java.time.LocalDate
@@ -43,6 +44,9 @@ sealed interface Route {
     data object Add : Route
     data class Edit(val lotId: String) : Route
     data object Scan : Route
+
+    /** The licence texts the app owes: the app and its libraries, the fonts, the icons. */
+    data object Licences : Route
 
     /** The update notice, shown at launch and only when a newer version is required. */
     data object Update : Route
@@ -290,6 +294,7 @@ fun PantryApp(
                     // so the person lands on the thing the link named (DEC-046).
                     initialPlace = (route as? Route.Place)?.placeId,
                     onBack = { stack.removeAt(stack.lastIndex) },
+                    onOpenLicences = { stack.add(Route.Licences) },
                     onLanguage = { vm.setLanguage(it) },
                     onTheme = { vm.setTheme(it) },
                     onWindowDays = { vm.setWindowDays(it) },
@@ -327,6 +332,10 @@ fun PantryApp(
                     exportJson = { onReady, onError -> vm.exportJson(onReady, onError) },
                     restoreJson = { json, onDone, onError -> vm.restoreJson(json, onDone, onError) },
                     undoRestore = { onDone, onError -> vm.undoRestore(onDone, onError) },
+                )
+
+                Route.Licences -> LicencesScreen(
+                    onBack = { stack.removeAt(stack.lastIndex) },
                 )
 
                 is Route.Details -> {

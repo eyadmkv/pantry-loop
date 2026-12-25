@@ -450,4 +450,18 @@
         <item quantity="one">%1$d place</item>
         <item quantity="other">%1$d places</item>
     </plurals>
+    <!-- Settings > About: the row that opens the licence screen. -->
+    <string name="settings_licences">Licences</string>
+    <string name="settings_licences_desc">The app, the fonts and the icons</string>
+
+    <!-- The licence screen itself. -->
+    <string name="licences_title">Licences</string>
+    <string name="licences_note">The licence texts are shown in English, exactly as published.</string>
+    <string name="licences_apache">Apache License 2.0</string>
+    <string name="licences_apache_desc">Pantry Loop and every library in it</string>
+    <string name="licences_ofl">SIL Open Font License 1.1</string>
+    <string name="licences_ofl_desc">Almarai and Inter</string>
+    <string name="licences_icons">Icons</string>
+    <string name="licences_isc">Lucide · ISC</string>
+    <string name="licences_mit">Feather · MIT</string>
 </resources>

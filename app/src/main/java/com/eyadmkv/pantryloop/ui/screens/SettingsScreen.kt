@@ -83,6 +83,8 @@ fun SettingsScreen(
     exportJson: (onReady: (String) -> Unit, onError: (String) -> Unit) -> Unit,
     restoreJson: (String, (com.eyadmkv.pantryloop.data.BackupCodec.Counts) -> Unit, (String) -> Unit) -> Unit,
     undoRestore: (() -> Unit, (String) -> Unit) -> Unit = { _, _ -> },
+    /** Opens the licence texts: the app and its libraries, the fonts, the icons. */
+    onOpenLicences: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -651,12 +653,28 @@ fun SettingsScreen(
                 IosSeparator(leadingInset = SeparatorInset)
             }
             Column(modifier = Modifier.padding(horizontal = SeparatorInset, vertical = Spacing.md)) {
-                Spacer(Modifier.size(Spacing.xs))
-                Text(
-                    text = stringResource(R.string.settings_licence),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .iosPressableRow(colors.fill) { onOpenLicences() }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_licences),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_licence),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IosChevron()
+                }
                 Spacer(Modifier.size(Spacing.xs))
                 Text(
                     text = stringResource(R.string.settings_about_body),
