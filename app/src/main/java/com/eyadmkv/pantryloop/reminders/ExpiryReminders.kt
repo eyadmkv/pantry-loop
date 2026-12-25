@@ -17,6 +17,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.eyadmkv.pantryloop.MainActivity
+import com.eyadmkv.pantryloop.ui.itemLink
 import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.domain.InventoryEntry
 import java.time.Duration
@@ -135,10 +136,11 @@ class ItemReminderWorker(
                 ),
             )
         }
+        // The tap opens the item the notification is about, not Home (DEC-046).
         val intent = PendingIntent.getActivity(
             context,
             ExpiryReminders.notificationId(lotId),
-            Intent(context, MainActivity::class.java),
+            itemIntent(context, lotId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val expired = LocalDate.parse(date).isBefore(LocalDate.now())
@@ -160,6 +162,16 @@ class ItemReminderWorker(
     }
 
     companion object {
+        /**
+         * The intent a tap sends: the app, opened on this lot. Built here rather
+         * than inline so a test can read the uri off it without posting anything.
+         */
+        fun itemIntent(context: Context, lotId: String): Intent =
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = android.net.Uri.parse(itemLink(lotId))
+            }
+
         const val KEY_LOT_ID = "lot_id"
         const val KEY_NAME = "name"
         const val KEY_DATE = "date"

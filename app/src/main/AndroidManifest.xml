@@ -21,14 +21,25 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.PantryLoop">
 
+        <!-- singleTop so a link arriving while the app is open comes through
+             onNewIntent instead of stacking a second copy of the screen. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.PantryLoop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Our own scheme only. No https App Link: that needs a domain and a
+                 verification file hosted on it, and this build has neither. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pantryloop" />
             </intent-filter>
         </activity>
 

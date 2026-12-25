@@ -452,3 +452,44 @@ match the other two would make the screen consistent and less useful.
 
 **What it costs.** Two booleans of sheet state and two rows; the segmented control is
 still used for the window and is not deleted.
+
+## DEC-046: Links into the app, and the tap that opens the right thing
+
+Date: 2026-12-25. Status: accepted.
+
+The app could only be entered one way: the launcher, landing on Home. A reminder told
+you that milk was about to expire and then opened Home, where you found the milk
+yourself. The widget showed two items and opened Home as well.
+
+**A scheme of our own.** `pantryloop://` with `home`, `inventory`, `shopping`,
+`settings`, `item/{lotId}` and `place/{placeId}`. No `https` App Link: that needs a
+domain and a verification file hosted on it, and this build has neither, so a link that
+looked official would be a link that silently failed to open the app.
+
+**A link lands with its parent under it.** An item link lands on the item with the
+inventory list underneath, a place link on the place with Settings underneath, the rest
+on the screen with Home underneath. Back from a deep-linked screen therefore goes
+somewhere a person would expect instead of leaving the app. A link replaces the stack
+rather than pushing onto it: the person came from outside, so what sits under the
+destination is the destination's parent, not whatever screen was open when the app was
+last used.
+
+**Cold start and warm start are one path.** The activity is `singleTop`, the link is
+read from the intent in `onCreate` and from `onNewIntent`, and both feed the same value
+the app turns into a stack. There is no second navigation path to keep in step.
+
+**A bad link lands Home and says nothing.** Unknown destination, another scheme, a
+missing id, an empty string, a null: Home, no message. A malformed link is not the
+person's mistake and there is nothing useful to tell them; the two outcomes worth
+avoiding are a crash and a blank screen, and the parser can produce neither.
+
+**The tap opens the thing.** The reminder notification now carries
+`pantryloop://item/{lotId}`, built by the same function the worker posts so a test can
+read the uri without posting anything. The widget's two rows carry their own item link,
+its "more" row opens the inventory list, and its root opens Home; each row gets its own
+request code, because a single code would let the second row silently overwrite the
+first.
+
+**What it costs.** One new route (`Route.Place`) so a place link can open Settings with
+that place's sheet already up, and one nullable parameter on Settings for it. Nothing on
+the Settings screen changed to make this work.

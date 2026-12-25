@@ -8,6 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 import com.eyadmkv.pantryloop.MainActivity
+import com.eyadmkv.pantryloop.ui.homeLink
+import com.eyadmkv.pantryloop.ui.inventoryLink
+import com.eyadmkv.pantryloop.ui.itemLink
 import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.data.AppDatabase
 import com.eyadmkv.pantryloop.data.InventoryRepository
@@ -116,6 +119,11 @@ object WidgetViews {
             } else {
                 views.setViewVisibility(id, android.view.View.VISIBLE)
                 views.setTextViewText(id, rowText(context, entry, windowDays))
+                // A row opens the item it names, not the app's front door (DEC-046).
+                views.setOnClickPendingIntent(
+                    id,
+                    open(context, itemLink(entry.lotId), requestCode = index + 1),
+                )
             }
         }
         if (model.overflow > 0) {
@@ -127,7 +135,9 @@ object WidgetViews {
         } else {
             views.setViewVisibility(R.id.widget_more, android.view.View.GONE)
         }
-        views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
+        views.setOnClickPendingIntent(R.id.widget_root, open(context, homeLink()))
+        // "3 more" opens the list that holds them.
+        views.setOnClickPendingIntent(R.id.widget_more, open(context, inventoryLink(), requestCode = 3))
         return views
     }
 
@@ -136,7 +146,7 @@ object WidgetViews {
         views.setTextViewText(R.id.widget_title, context.getString(R.string.app_name))
         (ROW_IDS.toList() + listOf(R.id.widget_more, R.id.widget_subtitle))
             .forEach { views.setViewVisibility(it, android.view.View.GONE) }
-        views.setOnClickPendingIntent(R.id.widget_root, openApp(context))
+        views.setOnClickPendingIntent(R.id.widget_root, open(context, homeLink()))
         return views
     }
 
@@ -158,10 +168,19 @@ object WidgetViews {
             UrgencyTier.LATER, UrgencyTier.NO_DATE -> ""
         }
 
-    private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
-        context,
-        0,
-        Intent(context, MainActivity::class.java),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    /**
+     * A tap sends a link rather than a bare launch, so the widget opens what it is
+     * showing. Distinct request codes keep the row intents from overwriting each
+     * other, which a single code would do silently (DEC-046).
+     */
+    private fun open(context: Context, link: String, requestCode: Int = 0): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            requestCode,
+            Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = android.net.Uri.parse(link)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 }

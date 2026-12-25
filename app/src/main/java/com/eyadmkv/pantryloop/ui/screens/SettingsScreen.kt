@@ -61,6 +61,8 @@ fun SettingsScreen(
      * the bar and the rail are the way back, and an arrow beside them is a lie.
      */
     onBack: () -> Unit = {},
+    /** A place to open on arrival, from a deep link; null for a normal visit. */
+    initialPlace: String? = null,
     onLanguage: (AppLanguage) -> Unit,
     onTheme: (AppTheme) -> Unit,
     onWindowDays: (Int) -> Unit,
@@ -630,6 +632,18 @@ fun SettingsScreen(
             onAction = { undoRestore({ restored = null }, { status = it }) },
             onDismiss = { restored = null },
         )
+    }
+
+    // A link that names a place opens that place once, and only once: dismissing the
+    // sheet must not bring it back on the next recomposition (DEC-046).
+    var openedInitialPlace by remember(initialPlace) { mutableStateOf(false) }
+    LaunchedEffect(initialPlace, placeRows) {
+        if (!openedInitialPlace && initialPlace != null) {
+            placeRows.firstOrNull { it.id == initialPlace }?.let {
+                openPlace = it
+                openedInitialPlace = true
+            }
+        }
     }
 
     val placeRow = openPlace

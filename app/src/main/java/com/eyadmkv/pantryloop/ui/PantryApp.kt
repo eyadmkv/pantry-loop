@@ -37,6 +37,9 @@ sealed interface Route {
     data object Shopping : Route
     data object Settings : Route
     data class Details(val lotId: String) : Route
+
+    /** Settings with one place already open, for a link that names a place (DEC-046). */
+    data class Place(val placeId: String) : Route
     data object Add : Route
     data class Edit(val lotId: String) : Route
     data object Scan : Route
@@ -52,6 +55,10 @@ const val RELEASES_URL = "https://github.com/eyadmkv/pantry-loop/releases"
 @Composable
 fun PantryApp(
     vm: PantryViewModel = viewModel(),
+    /** A link the app was opened or brought forward with, if any (DEC-046). */
+    deepLink: String? = null,
+    /** Called once the link has been turned into the stack, so it is not applied twice. */
+    onDeepLinkHandled: () -> Unit = {},
 ) {
     val entries by vm.entries.collectAsStateWithLifecycle()
     val needs by vm.needs.collectAsStateWithLifecycle()
@@ -123,6 +130,18 @@ fun PantryApp(
         )
     }
     val current = stack.last()
+
+    // A link replaces the stack rather than pushing onto it: the person arrived
+    // from outside, so what is under the destination is the destination's parent,
+    // not whatever screen happened to be open when the app was last used.
+    LaunchedEffect(deepLink) {
+        if (deepLink == null) return@LaunchedEffect
+        val target = deepLinkFor(deepLink)
+        stack.clear()
+        stack.addAll(target.stack.distinct())
+        onDeepLinkHandled()
+    }
+
     // Which lot the wide Inventory shows beside the list. Hoisted here because
     // the shell needs it to choose the width of the content column.
     var selectedLotId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -265,8 +284,11 @@ fun PantryApp(
                     loaded = loaded,
                 )
 
-                Route.Settings -> SettingsScreen(
+                Route.Settings, is Route.Place -> SettingsScreen(
                     prefs = prefs,
+                    // A place link opens Settings with that place's sheet already up,
+                    // so the person lands on the thing the link named (DEC-046).
+                    initialPlace = (route as? Route.Place)?.placeId,
                     onBack = { stack.removeAt(stack.lastIndex) },
                     onLanguage = { vm.setLanguage(it) },
                     onTheme = { vm.setTheme(it) },

@@ -1461,6 +1461,38 @@ class ScreenshotTest {
         capture(name)
     }
 
+    /**
+     * A cold start from a link: the stack the parser produces is the stack the app
+     * shows, so what lands is the item and what sits under it is the list (DEC-046).
+     */
+    @Test
+    fun deepLinkColdStartItem() {
+        val stack = com.eyadmkv.pantryloop.ui.deepLinkFor("pantryloop://item/lot-1").stack
+        compose.setContent {
+            Shell(Route.Details((stack.last() as Route.Details).lotId), AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    ItemDetailsScreen(
+                        entry = entries.first(),
+                        movements = emptyList(),
+                        prefs = UserPrefs(),
+                        today = today,
+                        locations = locations,
+                        onBack = {},
+                        onEdit = {},
+                        onUsedUp = {},
+                        onConsumeOne = {},
+                        onDelete = {},
+                        onAddToShopping = {},
+                        onSetState = {},
+                        onMove = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("deeplink-item.png")
+    }
+
     @Test
     fun shellItemDetailsLight() = shellDetail(AppTheme.LIGHT, "shell-details-light.png")
 
