@@ -1143,8 +1143,12 @@ class ScreenshotTest {
             PantryLoopTheme(theme = theme) {
                 UpdateScreen(
                     state = state,
-                    currentVersion = "0.2.0",
-                    requiredVersion = if (state == UpdateState.BEHIND) "0.3.0" else "0.2.0",
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    requiredVersion = if (state == UpdateState.BEHIND) {
+                        nextVersion(BuildConfig.VERSION_NAME)
+                    } else {
+                        BuildConfig.VERSION_NAME
+                    },
                     onAction = {},
                     onDisableUpdates = if (state == UpdateState.BEHIND) ({}) else null,
                     modifier = Modifier.fillMaxSize(),
@@ -1190,17 +1194,17 @@ class ScreenshotTest {
                     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
                         SectionCard {
                             UpdateNoticeRow(
-                                currentVersion = "0.2.0",
-                                latestVersion = "0.3.0",
+                                currentVersion = BuildConfig.VERSION_NAME,
+                                latestVersion = nextVersion(BuildConfig.VERSION_NAME),
                                 onOpen = {},
-                                title = "Pantry Loop 0.2.0",
+                                title = "Pantry Loop ${BuildConfig.VERSION_NAME}",
                             )
                             IosSeparator()
                             UpdateNoticeRow(
-                                currentVersion = "0.2.0",
-                                latestVersion = "0.2.0",
+                                currentVersion = BuildConfig.VERSION_NAME,
+                                latestVersion = BuildConfig.VERSION_NAME,
                                 onOpen = {},
-                                title = "Pantry Loop 0.2.0",
+                                title = "Pantry Loop ${BuildConfig.VERSION_NAME}",
                             )
                         }
                     }
@@ -1512,7 +1516,7 @@ class ScreenshotTest {
                 androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
                     SettingsScreen(
                         prefs = prefs,
-                        currentVersion = "0.2.0",
+                        currentVersion = BuildConfig.VERSION_NAME,
                         latestVersion = latestVersion,
                         onBack = {},
                         onLanguage = {},
@@ -3296,4 +3300,16 @@ class ScreenshotTest {
         }
         capture("shopping-quick-add.png")
     }
+}
+
+/**
+ * The version after this one, for renders that have to show the app behind a newer
+ * release. Derived from the build's own version so a render can never claim the app
+ * is older than it is (the About card read 0.2.0 on a 0.4.0 build because a literal
+ * had been typed into the harness).
+ */
+private fun nextVersion(version: String): String {
+    val parts = version.split(".")
+    val minor = parts.getOrNull(1)?.toIntOrNull() ?: return version
+    return "${parts[0]}.${minor + 1}.0"
 }

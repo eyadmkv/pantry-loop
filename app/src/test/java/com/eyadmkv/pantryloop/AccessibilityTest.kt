@@ -151,7 +151,7 @@ class AccessibilityTest {
                     onTheme = {},
                     onWindowDays = {},
                     onReminders = {},
-                    currentVersion = "0.2.0",
+                    currentVersion = BuildConfig.VERSION_NAME,
                     locations = emptyList(),
                     categories = emptyList(),
                     entries = entries,

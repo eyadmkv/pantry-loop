@@ -437,9 +437,13 @@ fun IosAlertCard(
                     .background(colors.separator),
             )
             Row(modifier = Modifier.fillMaxWidth()) {
+                // One accent per dialog, and it marks the action the dialog exists
+                // for. When that action is destructive it is red and the accent
+                // moves to the way out; otherwise the way out is plain ink and the
+                // action keeps the accent (DEC-040).
                 AlertButton(
                     label = dismissLabel,
-                    color = colors.tint,
+                    color = if (destructive) colors.tint else MaterialTheme.colorScheme.onSurfaceVariant,
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f),
                 )

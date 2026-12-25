@@ -185,7 +185,7 @@ class DynamicTypeTest {
                     onTheme = {},
                     onWindowDays = {},
                     onReminders = {},
-                    currentVersion = "0.2.0",
+                    currentVersion = BuildConfig.VERSION_NAME,
                     workspaces = listOf(
                         com.eyadmkv.pantryloop.data.WorkspaceEntity(
                             id = "local",

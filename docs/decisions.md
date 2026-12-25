@@ -207,3 +207,32 @@ jumps from DEC-022 to DEC-038, so DEC-023 to DEC-037 were never recorded here.
 What the build actually does is in `domain/Leftovers.kt` and `data/Entities.kt`,
 and DEC-022 is the record for the concept. The two missing rows need their author's
 words, not a reconstruction: they are left named and empty rather than filled in.
+## DEC-040: One accent in a dialog, and where it goes
+
+Date: 2026-12-25. Status: accepted.
+
+A dialog carries exactly one element in the accent, and it marks the action the
+dialog exists for. When that action is destructive it is drawn in #C4291C instead
+(DEC-037), and the accent moves to the way out. Nothing else in a dialog is
+accent-coloured.
+
+**Why the exception runs that way.** On a destructive dialog the action is already
+red, so leaving the way out in plain ink gives the dialog two equally quiet options
+and no visible exit; the accent on Cancel says "this is how you leave without
+breaking anything". On a non-destructive dialog the action keeps the accent and the
+way out is plain ink, which is what the quick-add sheet already does (Add in the
+accent, Cancel in grey).
+
+**Consequence.** `IosAlertCard` now decides both colours from `destructive` rather
+than colouring the dismiss button with the tint unconditionally, so a dialog added
+later is right by construction instead of by remembering. Both dialogs in this build
+are destructive, deleting an item and restoring a backup, and both show the red
+action with the accent on Cancel.
+
+**The screenshots told the truth about nothing else.** The About card read "Pantry
+Loop 0.2.0" on a 0.4.0 build because the render harness typed the version in as a
+literal. The app itself reads the version name from the package, so this was a lie
+produced by the harness, which is worse than a bug: a render is the evidence the
+build is judged on. The harness now passes `BuildConfig.VERSION_NAME`, and renders
+that need a newer release to compare against derive it from that same value, so the
+version on a screenshot cannot drift from the version in the APK again.
