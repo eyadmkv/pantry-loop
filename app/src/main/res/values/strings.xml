@@ -155,7 +155,7 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
     <string name="settings_expiry_window">Default window</string>
-    <string name="settings_expiry_window_desc">Every place uses this unless it has a window of its own, below.</string>
+    <string name="settings_expiry_window_desc">Every place uses this unless it has a window of its own.</string>
     <string name="settings_reminders">Expiry reminders</string>
     <string name="settings_reminders_desc">One reminder per item, the day it enters the warning window.</string>
     <string name="settings_account">Account</string>
@@ -314,13 +314,19 @@
         <item quantity="one">%1$s discarded</item>
         <item quantity="other">%1$s discarded</item>
     </plurals>
-    <string name="settings_windows">Reminder windows</string>
-    <string name="settings_windows_desc">A place can bring things up sooner or later than the window in settings. A freezer needs longer than a fridge.</string>
     <string name="window_sheet_title">Reminder window</string>
-    <string name="window_inherit">Same as settings (%1$d days)</string>
-    <string name="window_days_own">%1$d days</string>
-    <string name="window_days_suggested">%1$d days, suggested here</string>
-    <string name="window_inherits_short">Same as settings</string>
+    <!-- One word for the one control: the header calls it the default window, and
+         everything that points back at it uses that word (DEC-044). -->
+    <plurals name="window_inherit">
+        <item quantity="one">Same as default (%1$s day)</item>
+        <item quantity="other">Same as default (%1$s days)</item>
+    </plurals>
+    <plurals name="window_days_suggested">
+        <item quantity="one">%1$s day, suggested here</item>
+        <item quantity="other">%1$s days, suggested here</item>
+    </plurals>
+    <string name="window_inherits_short">Same as default</string>
+    <string name="field_window">Window</string>
     <string name="manage_new_place">New place</string>
     <string name="manage_new_category">New category</string>
     <string name="manage_place_title">Place</string>

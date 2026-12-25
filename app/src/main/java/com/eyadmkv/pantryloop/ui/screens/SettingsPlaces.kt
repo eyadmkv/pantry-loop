@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +49,7 @@ import com.eyadmkv.pantryloop.ui.components.IosSeparator
 import com.eyadmkv.pantryloop.ui.components.SectionCard
 import com.eyadmkv.pantryloop.ui.components.SeparatorInset
 import com.eyadmkv.pantryloop.ui.components.iosPressable
+import com.eyadmkv.pantryloop.ui.components.iosPressableRow
 import com.eyadmkv.pantryloop.ui.components.iosTint
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
 
@@ -60,6 +63,12 @@ data class ManageRow(
     val label: String,
     val builtIn: Boolean,
     val contents: List<String>,
+    /**
+     * A second fact about the row, drawn after the item count on the same line.
+     * A place uses it for its reminder window, so the row says what that place is
+     * and when it warns in one line instead of in two lists (DEC-044).
+     */
+    val detail: String? = null,
 )
 
 /** What Settings can do to the rows. Two instances, one per kind. */
@@ -69,7 +78,7 @@ data class ManageActions(
     val archive: (String, String, Int) -> Unit,
 )
 
-/** The list of places or categories, with a way to add one at the bottom. */
+/** The list of places or categories, with a way to add one underneath. */
 @Composable
 internal fun ManageSection(
     rows: List<ManageRow>,
@@ -78,13 +87,14 @@ internal fun ManageSection(
     onOpen: (ManageRow) -> Unit,
     onNew: () -> Unit,
 ) {
+    val colors = LocalPantryColors.current
     SectionCard {
         rows.forEachIndexed { index, row ->
             if (index > 0) IosSeparator()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .iosPressable { onOpen(row) }
+                    .iosPressableRow(colors.fill) { onOpen(row) }
                     .heightIn(min = 48.dp)
                     .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -95,12 +105,13 @@ internal fun ManageSection(
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
+                    val count = if (row.contents.isEmpty()) {
+                        emptyText
+                    } else {
+                        pluralStringResource(R.plurals.manage_item_count, row.contents.size, row.contents.size)
+                    }
                     Text(
-                        text = if (row.contents.isEmpty()) {
-                            emptyText
-                        } else {
-                            pluralStringResource(R.plurals.manage_item_count, row.contents.size, row.contents.size)
-                        },
+                        text = row.detail?.let { count + " · " + it } ?: count,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -108,21 +119,30 @@ internal fun ManageSection(
                 IosChevron()
             }
         }
-        if (rows.isNotEmpty()) IosSeparator()
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .iosPressable(onNew)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = SeparatorInset),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = newLabel,
-                style = MaterialTheme.typography.bodyLarge,
-                color = iosTint(),
-            )
-        }
+    }
+    // The action sits outside the card, with a plus and the accent on it: an
+    // action drawn as a row at record height inside the card reads as one more
+    // place (DEC-044).
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(start = CardInset + SeparatorInset, end = CardInset + SeparatorInset)
+            .iosPressable(onNew),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_plus),
+            contentDescription = null,
+            tint = iosTint(),
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = newLabel,
+            style = MaterialTheme.typography.bodyLarge,
+            color = iosTint(),
+        )
     }
 }
 
@@ -139,6 +159,9 @@ internal fun ManageSheet(
     onDismiss: () -> Unit,
     onSave: (String, (Boolean) -> Unit) -> Unit,
     onArchive: (() -> Unit)?,
+    /** Places only: the window this place warns on, and the way to change it. */
+    windowValue: String? = null,
+    onWindow: (() -> Unit)? = null,
 ) {
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismiss,
@@ -159,6 +182,8 @@ internal fun ManageSheet(
                 onDismiss = onDismiss,
                 onSave = onSave,
                 onArchive = onArchive,
+                windowValue = windowValue,
+                onWindow = onWindow,
             )
         }
     }
@@ -177,6 +202,8 @@ internal fun ManageSheetContent(
     onDismiss: () -> Unit,
     onSave: (String, (Boolean) -> Unit) -> Unit,
     onArchive: (() -> Unit)?,
+    windowValue: String? = null,
+    onWindow: (() -> Unit)? = null,
 ) {
     val colors = LocalPantryColors.current
     val editable = row == null || !row.builtIn
@@ -265,6 +292,40 @@ internal fun ManageSheetContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
+                )
+                Spacer(Modifier.height(14.dp))
+            }
+
+            // The place's own window, next to its name: one sheet per place, so
+            // changing a name and changing when it warns are the same visit
+            // (DEC-044).
+            if (onWindow != null && windowValue != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .iosPressable(onWindow),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.field_window),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = windowValue,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    IosChevron()
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.separator),
                 )
                 Spacer(Modifier.height(14.dp))
             }

@@ -83,7 +83,9 @@ fun HomeScreen(
                 title = stringResource(R.string.nav_home),
                 actionLabel = stringResource(R.string.action_add),
                 onAction = onAddItem,
-                modifier = Modifier.statusBarsPadding(),
+                // The shell already pads the content by the status bar; adding it
+                // again here pushed the title a bar lower than Settings' (DEC-044).
+                modifier = Modifier,
             )
             // The fact the selector was sitting on, kept as a statement: this is
             // the only place on Home that says where the data lives.

@@ -235,7 +235,7 @@ fun CapsuleSegmented(
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(50))
-                    .background(if (selected) colors.surfaceRaised else Color.Transparent)
+                    .background(if (selected) colors.controlSelected else Color.Transparent)
                     .touchTarget()
                     .iosPressable { onSelect(index) },
                 contentAlignment = Alignment.Center,

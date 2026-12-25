@@ -50,6 +50,15 @@ val LightOnBrand = Color(0xFFFFFFFF)
 val LightSurfaceRaised = Color(0xFFFFFFFF)
 val DarkSurfaceRaised = Color(0xFF2C2C2E)
 
+/**
+ * controlSelected: the thumb inside a segmented control. In dark mode the fill is
+ * translucent grey over a near-black card, so a raised surface of #2C2C2E on top of
+ * it was invisible: the one thing the control says is which option is on, so the
+ * thumb gets its own step above the track (DEC-044).
+ */
+val LightControlSelected = Color(0xFFFFFFFF)
+val DarkControlSelected = Color(0xFF636366)
+
 /** fill: the quiet control background. */
 val LightFill = Color(0xFF767680).copy(alpha = 0.12f)
 val DarkFill = Color(0xFF767680).copy(alpha = 0.24f)
@@ -105,6 +114,8 @@ data class PantryColors(
     val surfaceRaised: Color,
     /** Quiet control background. */
     val fill: Color,
+    /** The thumb inside a segmented control. */
+    val controlSelected: Color,
     /** Secondary and decorative-only labels. */
     val label2: Color,
     val label3: Color,
@@ -123,6 +134,7 @@ val LocalPantryColors = staticCompositionLocalOf {
         card = LightCard,
         surfaceRaised = LightSurfaceRaised,
         fill = LightFill,
+        controlSelected = LightControlSelected,
         label2 = LightLabel2,
         label3 = LightLabel3,
         separator = LightSeparator,
@@ -330,6 +342,7 @@ fun PantryLoopTheme(
             card = DarkCard,
             surfaceRaised = DarkSurfaceRaised,
             fill = DarkFill,
+            controlSelected = DarkControlSelected,
             label2 = DarkLabel2,
             label3 = DarkLabel3,
             separator = DarkSeparator,
@@ -354,6 +367,7 @@ fun PantryLoopTheme(
             onBrand = LightOnBrand,
             surfaceRaised = LightSurfaceRaised,
             fill = LightFill,
+            controlSelected = LightControlSelected,
             label2 = LightLabel2,
             label3 = LightLabel3,
             border = LightBorder,

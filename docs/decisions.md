@@ -369,3 +369,61 @@ fixing it properly means a clock ticker on the screen, which is not worth a line
 
 **What it does not do.** It does not say what was wasted *how much*, does not compare this
 month to last, does not estimate money, and does not encourage. It is a fact, stated once.
+
+## DEC-044: Settings leads with the thing that changes what the app does
+
+Date: 2026-12-25. Status: accepted. Builds on DEC-042 and renames nothing else.
+
+Settings had grown four screens deep and every block weighed the same: nine section
+headers, nine white cards, one type size for every row, and a screen that opened with
+three segmented controls that all looked alike. Language, theme and the window sat at
+the top, so the screen started with chrome; the one setting that changes what the app
+does for the person was third.
+
+**The order is the argument.** The window comes first, and the reminders switch sits in
+the same card, because the number and the switch are one subject: the window says when
+something is expiring soon and the switch says whether it is said out loud. Language and
+theme move below, into one card with no header of their own - they change how the app
+looks, not what it does - and their labels are row labels, not section headers. The
+update switch leaves that card and sits beside the version it acts on, above About.
+
+**One list of places.** The Reminder windows section is gone. Each place row's second
+line carries its window beside its item count ("4 items · 3 days", or "Same as default"),
+and the place sheet carries the window control next to the name and the archive. The
+same five places used to appear twice, three sections apart, in identical rows where the
+first opened the name and the second opened the window; now a place is edited in one
+place. That also retires the caption that pointed "below" at a section that was not the
+one below it.
+
+**One word for one control.** It is the default window in the header, "Same as default"
+in the place row and in the sheet, and "the default window" in the caption. Four names
+for one number was the defect, not the word itself.
+
+**Actions stop looking like records.** New place and New category moved out of the card
+and below it, in the accent ink with a plus, at the same 48dp height. Inside the card at
+row height they read as a sixth place and an eighth category; an action has to look like
+an action.
+
+**Restore is not Save.** Restore replaces everything on the device, so it is drawn on its
+own card and in the danger ink the app already uses for the archive row and the confirm
+dialog (DEC-037). The undo still carries it back.
+
+**What the eye could not check, the tokens now do.** The segmented control's thumb was
+`surfaceRaised`, which in dark mode is #2C2C2E on a track that is #767680 at 24% over a
+#1C1C1E card - the one thing the control says is which option is on, and it was
+invisible. The thumb gets its own token: white in light, #636366 in dark. The controls
+also share the row's leading edge now, 16 inside the card instead of 8, so the margin
+stops stepping in and out as the screen scrolls.
+
+**Two smaller things the critique was right about.** The export's status line rendered
+inside the About card, about 160dp below the rows that produced it, so a backup succeeded
+invisibly; it now sits directly under the Data card. And Home and Shopping each applied
+the status bar inset a second time on top of the one the shell already passes, so their
+titles sat a status bar lower than Settings'; both now take the shell's inset only.
+
+**What it does not do.** The Account section stays: folding its one sentence into About
+is a product call about a section that describes this build's shape, not a design fix,
+and nobody has asked for it. The Arabic day count is now a plural in all four places it
+appears in Settings; the notification body ("your warning window is N days") still
+formats its number as a plain string and still reads "14 أيام", which is a string in the
+reminder feature rather than on this screen.

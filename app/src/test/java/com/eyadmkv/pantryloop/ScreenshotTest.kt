@@ -1619,6 +1619,27 @@ class ScreenshotTest {
         capture("settings-restore-confirm.png")
     }
 
+    /**
+     * Settings whole, at a real phone width, in the three states that matter. The
+     * window comes first because it is the only setting that changes what the app
+     * does; places carry their window on their own row (DEC-044).
+     */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun settingsFullLight() = shellSettings(AppTheme.LIGHT, "settings-full-light.png")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
+    fun settingsFullDark() = shellSettings(AppTheme.DARK, "settings-full-dark.png")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h2400dp-xxhdpi")
+    fun settingsFullArabic() = shellSettings(
+        AppTheme.LIGHT,
+        "settings-full-ar.png",
+        prefs = UserPrefs(language = AppLanguage.ARABIC),
+    )
+
     /** The whole Settings page on a tall window, so the places and categories sections are visible. */
     @Test
     @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
@@ -1660,16 +1681,16 @@ class ScreenshotTest {
     )
 
     /**
-     * The reminder windows: one place with its own, one inheriting, one place nobody
-     * has an opinion about inheriting on purpose (DEC-042).
+     * The places list with the windows on the rows: one place with its own, two
+     * inheriting the default, and one place nobody has an opinion about inheriting
+     * on purpose (DEC-042, DEC-044).
      */
     @Test
     @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xxhdpi")
     fun settingsWindows() = shellSettings(
         AppTheme.LIGHT,
-        "settings-windows.png",
+        "settings-places-windows.png",
         prefs = UserPrefs(windowDays = 5),
-        scrollTo = "14 days",
         places = listOf(
             com.eyadmkv.pantryloop.data.StorageLocationEntity(
                 id = "loc-fridge", key = "fridge", sortOrder = 0, windowDays = 3,
@@ -2897,6 +2918,10 @@ class ScreenshotTest {
                         onDismiss = {},
                         onSave = { _, _ -> },
                         onArchive = {},
+                        // A place's window lives in this sheet, beside its name
+                        // (DEC-044).
+                        windowValue = "3 days",
+                        onWindow = {},
                     )
                 }
             }

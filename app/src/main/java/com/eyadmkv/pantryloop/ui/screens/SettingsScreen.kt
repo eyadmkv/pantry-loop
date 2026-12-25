@@ -187,11 +187,19 @@ fun SettingsScreen(
     val placeRows = locations
         .filter { it.deletedAt == null }
         .map { place ->
+            val own = place.windowDays
             ManageRow(
                 id = place.id,
                 label = locationLabel(place.key, place.name) ?: place.name.orEmpty(),
                 builtIn = place.key != null,
                 contents = entries.filter { it.locationId == place.id }.map { entryLine(it) },
+                // The place's window rides on its own row, so there is one list of
+                // places on this screen and one place in it (DEC-044).
+                detail = if (own == null) {
+                    stringResource(R.string.window_inherits_short)
+                } else {
+                    pluralStringResource(R.plurals.window_days, own, own.toString())
+                },
             )
         }
     val categoryRows = categories
@@ -220,172 +228,161 @@ fun SettingsScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            IosSectionHeader(text = stringResource(R.string.settings_language))
-            SectionCard {
-            CapsuleSegmented(
-                options = listOf(
-                    stringResource(R.string.language_english),
-                    stringResource(R.string.language_arabic),
-                ),
-                selectedIndex = when (prefs.language) {
-                    AppLanguage.ARABIC -> 1
-                    else -> 0
-                },
-                onSelect = {
-                    onLanguage(if (it == 0) AppLanguage.ENGLISH else AppLanguage.ARABIC)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-            )
-            }
-
-            IosSectionHeader(text = stringResource(R.string.settings_theme))
-            SectionCard {
-            CapsuleSegmented(
-                options = listOf(
-                    stringResource(R.string.theme_light),
-                    stringResource(R.string.theme_dark),
-                    stringResource(R.string.theme_system),
-                ),
-                selectedIndex = when (prefs.theme) {
-                    AppTheme.LIGHT -> 0
-                    AppTheme.DARK -> 1
-                    AppTheme.SYSTEM -> 2
-                },
-                onSelect = {
-                    onTheme(
-                        when (it) {
-                            0 -> AppTheme.LIGHT
-                            1 -> AppTheme.DARK
-                            else -> AppTheme.SYSTEM
-                        },
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-            )
-            }
-
+            // The one setting that changes what the app does for him comes first,
+            // with the switch that turns it on inside the same card, so the number
+            // and the switch read as one subject (DEC-044).
             IosSectionHeader(text = stringResource(R.string.settings_expiry_window))
             SectionCard {
-            CapsuleSegmented(
-                options = listOf(3, 5, 7).map { pluralStringResource(R.plurals.window_days, it, it) },
-                selectedIndex = listOf(3, 5, 7).indexOf(prefs.windowDays).coerceAtLeast(0),
-                onSelect = { onWindowDays(listOf(3, 5, 7)[it]) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-            )
-            Text(
-                text = stringResource(R.string.settings_expiry_window_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = SeparatorInset, end = CardInset, bottom = 10.dp),
-            )
-            }
-
-            Spacer(Modifier.height(12.dp))
-            SectionCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_reminders),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_reminders_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IosSwitch(
-                    label = stringResource(R.string.settings_reminders),
-                    checked = prefs.remindersEnabled,
-                    onCheckedChange = { enabled ->
-                        onReminders(enabled)
-                        if (reminderPermissionNeeded(
-                                sdk = android.os.Build.VERSION.SDK_INT,
-                                granted = notificationsGranted,
-                                enabling = enabled,
-                            )
-                        ) {
-                            notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        }
+                CapsuleSegmented(
+                    options = listOf(3, 5, 7).map {
+                        pluralStringResource(R.plurals.window_days, it, it.toString())
                     },
-                )
-            }
-            if (prefs.remindersEnabled && !notificationsGranted) {
-                IosSeparator()
-                Column(
+                    selectedIndex = listOf(3, 5, 7).indexOf(prefs.windowDays).coerceAtLeast(0),
+                    onSelect = { onWindowDays(listOf(3, 5, 7)[it]) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
-                ) {
-                    // Ink, not the helper grey: this is the only line on the screen
-                    // that says reminders will not fire, so it is a statement, not a
-                    // description. Not red either - red means a food is expiring.
-                    Text(
-                        text = stringResource(R.string.settings_reminders_blocked),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.action_open_settings),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = iosTint(),
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .iosPressable {
-                                runCatching {
-                                    settingsContext.startActivity(
-                                        Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(
-                                                android.provider.Settings.EXTRA_APP_PACKAGE,
-                                                settingsContext.packageName,
-                                            ),
-                                    )
-                                }
-                            },
-                    )
-                }
-            }
-            IosSeparator()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.settings_check_updates),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_check_updates_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IosSwitch(
-                    checked = prefs.checkForUpdates,
-                    onCheckedChange = onCheckForUpdates,
-                    label = stringResource(R.string.settings_check_updates),
+                        .padding(horizontal = SeparatorInset, vertical = 8.dp),
                 )
+                Text(
+                    text = stringResource(R.string.settings_expiry_window_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = SeparatorInset, end = CardInset, bottom = 10.dp),
+                )
+                IosSeparator()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_reminders),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_reminders_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IosSwitch(
+                        label = stringResource(R.string.settings_reminders),
+                        checked = prefs.remindersEnabled,
+                        onCheckedChange = { enabled ->
+                            onReminders(enabled)
+                            if (reminderPermissionNeeded(
+                                    sdk = android.os.Build.VERSION.SDK_INT,
+                                    granted = notificationsGranted,
+                                    enabling = enabled,
+                                )
+                            ) {
+                                notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                            }
+                        },
+                    )
+                }
+                if (prefs.remindersEnabled && !notificationsGranted) {
+                    IosSeparator()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
+                    ) {
+                        // Ink, not the helper grey: this is the only line on the screen
+                        // that says reminders will not fire, so it is a statement, not a
+                        // description. Not red either - red means a food is expiring.
+                        Text(
+                            text = stringResource(R.string.settings_reminders_blocked),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.action_open_settings),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = iosTint(),
+                            modifier = Modifier
+                                .padding(top = 6.dp)
+                                .iosPressable {
+                                    runCatching {
+                                        settingsContext.startActivity(
+                                            Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                                .putExtra(
+                                                    android.provider.Settings.EXTRA_APP_PACKAGE,
+                                                    settingsContext.packageName,
+                                                ),
+                                        )
+                                    }
+                                },
+                        )
+                    }
+                }
             }
+
+            // Language and theme in one block with no header of their own: they
+            // change how the app looks, not what it does, so they sit below the
+            // window and read quieter than it (DEC-044).
+            Spacer(Modifier.height(20.dp))
+            SectionCard {
+                Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = SeparatorInset, top = 12.dp),
+                )
+                CapsuleSegmented(
+                    options = listOf(
+                        stringResource(R.string.language_english),
+                        stringResource(R.string.language_arabic),
+                    ),
+                    selectedIndex = when (prefs.language) {
+                        AppLanguage.ARABIC -> 1
+                        else -> 0
+                    },
+                    onSelect = {
+                        onLanguage(if (it == 0) AppLanguage.ENGLISH else AppLanguage.ARABIC)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SeparatorInset, vertical = 8.dp),
+                )
+                IosSeparator()
+                Text(
+                    text = stringResource(R.string.settings_theme),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = SeparatorInset, top = 12.dp),
+                )
+                CapsuleSegmented(
+                    options = listOf(
+                        stringResource(R.string.theme_light),
+                        stringResource(R.string.theme_dark),
+                        stringResource(R.string.theme_system),
+                    ),
+                    selectedIndex = when (prefs.theme) {
+                        AppTheme.LIGHT -> 0
+                        AppTheme.DARK -> 1
+                        AppTheme.SYSTEM -> 2
+                    },
+                    onSelect = {
+                        onTheme(
+                            when (it) {
+                                0 -> AppTheme.LIGHT
+                                1 -> AppTheme.DARK
+                                else -> AppTheme.SYSTEM
+                            },
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SeparatorInset, vertical = 8.dp),
+                )
+                Spacer(Modifier.height(4.dp))
             }
 
             IosSectionHeader(text = stringResource(R.string.settings_places))
@@ -396,49 +393,6 @@ fun SettingsScreen(
                 onOpen = { openPlace = it },
                 onNew = { creatingPlace = true },
             )
-
-            IosSectionHeader(text = stringResource(R.string.settings_windows))
-            SectionCard {
-                Text(
-                    text = stringResource(R.string.settings_windows_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
-                )
-                val activePlaces = locations.filter { it.deletedAt == null }.sortedBy { it.sortOrder }
-                activePlaces.forEach { place ->
-                    IosSeparator()
-                    val own = place.windowDays
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .iosPressableRow(colors.fill) { windowFor = place }
-                            .heightIn(min = 48.dp)
-                            .padding(start = SeparatorInset, end = CardInset),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = locationLabel(place.key, place.name) ?: place.name.orEmpty(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = if (own == null) {
-                                stringResource(R.string.window_inherit, prefs.windowDays)
-                            } else {
-                                stringResource(R.string.window_days_own, own)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        IosChevron()
-                    }
-                }
-            }
 
             IosSectionHeader(text = stringResource(R.string.settings_categories))
             ManageSection(
@@ -502,6 +456,10 @@ fun SettingsScreen(
                 }
             }
 
+            // Data is two jobs, not one list: what leaves the device, and what
+            // replaces it. Restore is drawn on its own and in the danger ink because
+            // it overwrites everything here, and a row drawn like Save says it is as
+            // safe as Save (DEC-044).
             IosSectionHeader(text = stringResource(R.string.settings_data))
             SectionCard {
                 Row(
@@ -547,7 +505,21 @@ fun SettingsScreen(
                         )
                     }
                 }
-                IosSeparator()
+            }
+
+            // The answer to "did that work" belongs under the rows that asked for it,
+            // not 160dp below in About where it was off screen (DEC-044).
+            status?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = iosTint(),
+                    modifier = Modifier.padding(start = CardInset + SeparatorInset, end = CardInset, top = 8.dp),
+                )
+            }
+
+            Spacer(Modifier.height(20.dp))
+            SectionCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -560,7 +532,7 @@ fun SettingsScreen(
                         Text(
                             text = stringResource(R.string.settings_restore),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.error,
                         )
                         Text(
                             text = stringResource(R.string.settings_restore_desc),
@@ -568,6 +540,37 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            }
+
+            // The update switch belongs beside the version it acts on, not glued
+            // under the expiry window it has nothing to do with.
+            Spacer(Modifier.height(20.dp))
+            SectionCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_check_updates),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_check_updates_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IosSwitch(
+                        checked = prefs.checkForUpdates,
+                        onCheckedChange = onCheckForUpdates,
+                        label = stringResource(R.string.settings_check_updates),
+                    )
                 }
             }
 
@@ -604,14 +607,6 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                status?.let {
-                    Spacer(Modifier.size(Spacing.sm))
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = iosTint(),
-                    )
-                }
             }
             }
             Spacer(Modifier.height(132.dp))
@@ -634,42 +629,6 @@ fun SettingsScreen(
             actionLabel = stringResource(R.string.undo),
             onAction = { undoRestore({ restored = null }, { status = it }) },
             onDismiss = { restored = null },
-        )
-    }
-
-    // The window sheet: the value the place has now is marked, and the value this
-    // place would sensibly take is offered first (DEC-042). The app does not apply
-    // that suggestion by itself - it shows it and waits to be told.
-    val windowPlace = windowFor
-    if (windowPlace != null) {
-        val suggested = suggestedWindow(windowPlace.key)
-        val choices: List<Pair<String, Int?>> = buildList {
-            add(stringResource(R.string.window_inherit, prefs.windowDays) to null)
-            if (suggested != null && suggested != prefs.windowDays) {
-                add(stringResource(R.string.window_days_suggested, suggested) to suggested)
-            }
-            listOf(3, 5, 7, 14, 30)
-                .filter { it != prefs.windowDays && it != suggested }
-                .forEach { add(stringResource(R.string.window_days_own, it) to it) }
-            // The value in force is always in the list, even when it happens to equal
-            // the default or the suggestion, so the sheet can mark what is true now.
-            val current = windowPlace.windowDays
-            if (current != null && none { it.second == current }) {
-                add(stringResource(R.string.window_days_own, current) to current)
-            }
-        }
-        IosActionSheet(
-            title = stringResource(R.string.window_sheet_title),
-            options = choices.map { (label, days) ->
-                label to {
-                    onPlaceWindow(windowPlace.id, days)
-                    windowFor = null
-                }
-            },
-            cancelLabel = stringResource(R.string.action_cancel),
-            onCancel = { windowFor = null },
-            selectedIndex = choices.indexOfFirst { it.second == windowPlace.windowDays }
-                .takeIf { it >= 0 },
         )
     }
 
@@ -710,8 +669,59 @@ fun SettingsScreen(
                     placeActions.archive(row.id, row.label, row.contents.size)
                 }
             },
+            windowValue = placeRow?.let { row ->
+                val place = locations.firstOrNull { it.id == row.id }
+                val days = place?.windowDays
+                if (days == null) {
+                    stringResource(R.string.window_inherits_short)
+                } else {
+                    pluralStringResource(R.plurals.window_days, days, days.toString())
+                }
+            },
+            onWindow = placeRow?.let { row ->
+                {
+                    windowFor = locations.firstOrNull { it.id == row.id }
+                }
+            },
         )
     }
+
+    // The window sheet opens from the place sheet, above it, and closing it leaves
+    // the place sheet where it was. The value the place has now is marked, and the
+    // value this place would sensibly take is offered first (DEC-042, DEC-044).
+    val windowPlace = windowFor
+    if (windowPlace != null) {
+        val suggested = suggestedWindow(windowPlace.key)
+        val choices: List<Pair<String, Int?>> = buildList {
+            add(pluralStringResource(R.plurals.window_inherit, prefs.windowDays, prefs.windowDays.toString()) to null)
+            if (suggested != null && suggested != prefs.windowDays) {
+                add(pluralStringResource(R.plurals.window_days_suggested, suggested, suggested.toString()) to suggested)
+            }
+            listOf(3, 5, 7, 14, 30)
+                .filter { it != prefs.windowDays && it != suggested }
+                .forEach { add(pluralStringResource(R.plurals.window_days, it, it.toString()) to it) }
+            // The value in force is always in the list, even when it happens to equal
+            // the default or the suggestion, so the sheet can mark what is true now.
+            val current = windowPlace.windowDays
+            if (current != null && none { it.second == current }) {
+                add(pluralStringResource(R.plurals.window_days, current, current.toString()) to current)
+            }
+        }
+        IosActionSheet(
+            title = stringResource(R.string.window_sheet_title),
+            options = choices.map { (label, days) ->
+                label to {
+                    onPlaceWindow(windowPlace.id, days)
+                    windowFor = null
+                }
+            },
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { windowFor = null },
+            selectedIndex = choices.indexOfFirst { it.second == windowPlace.windowDays }
+                .takeIf { it >= 0 },
+        )
+    }
+
 
     val categoryRow = openCategory
     if (categoryRow != null || creatingCategory) {

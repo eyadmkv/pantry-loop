@@ -123,7 +123,9 @@ fun ShoppingScreen(
         IosLargeTitle(
             title = stringResource(R.string.shopping_title),
             collapsedFraction = 0f,
-            modifier = Modifier.statusBarsPadding(),
+            // The shell pads the content by the status bar; padding again here put
+            // this title a bar lower than Settings' (DEC-044).
+            modifier = Modifier,
         ) {}
         Spacer(Modifier.height(8.dp))
         SectionCard {

@@ -158,7 +158,7 @@
     <string name="theme_dark">داكن</string>
     <string name="theme_system">النظام</string>
     <string name="settings_expiry_window">النافذة الافتراضية</string>
-    <string name="settings_expiry_window_desc">كل مكان يستخدم هذه النافذة إلا إذا كان له نافذة خاصة به، في الأسفل.</string>
+    <string name="settings_expiry_window_desc">كل مكان يستخدم هذه النافذة إلا إذا كان له نافذة خاصة به.</string>
     <string name="window_days">%1$s أيام</string>
     <string name="settings_reminders">تذكيرات الانتهاء</string>
     <string name="settings_reminders_desc">تذكير لكل صنف، في اليوم الذي يدخل فيه نافذة التنبيه.</string>
@@ -334,13 +334,26 @@
         <item quantity="one">أُتلف %1$s</item>
         <item quantity="other">أُتلف %1$s</item>
     </plurals>
-    <string name="settings_windows">نوافذ التذكير</string>
-    <string name="settings_windows_desc">يمكن للمكان أن ينبّه أبكر أو أبعد من النافذة في الإعدادات. المجمّد يحتاج مدة أطول من الثلاجة.</string>
     <string name="window_sheet_title">نافذة التذكير</string>
-    <string name="window_inherit">مثل الإعدادات (%1$d أيام)</string>
-    <string name="window_days_own">%1$d أيام</string>
-    <string name="window_days_suggested">%1$d أيام، مقترحة هنا</string>
-    <string name="window_inherits_short">مثل الإعدادات</string>
+    <!-- The same six forms the day count already uses: "14 أيام" is not Arabic. -->
+    <plurals name="window_inherit">
+        <item quantity="zero">مثل الافتراضي</item>
+        <item quantity="one">مثل الافتراضي (يوم واحد)</item>
+        <item quantity="two">مثل الافتراضي (يومان)</item>
+        <item quantity="few">مثل الافتراضي (%1$s أيام)</item>
+        <item quantity="many">مثل الافتراضي (%1$s يومًا)</item>
+        <item quantity="other">مثل الافتراضي (%1$s يوم)</item>
+    </plurals>
+    <plurals name="window_days_suggested">
+        <item quantity="zero">مقترحة هنا</item>
+        <item quantity="one">يوم واحد، مقترحة هنا</item>
+        <item quantity="two">يومان، مقترحة هنا</item>
+        <item quantity="few">%1$s أيام، مقترحة هنا</item>
+        <item quantity="many">%1$s يومًا، مقترحة هنا</item>
+        <item quantity="other">%1$s يوم، مقترحة هنا</item>
+    </plurals>
+    <string name="window_inherits_short">مثل الافتراضي</string>
+    <string name="field_window">النافذة</string>
     <string name="manage_new_place">مكان جديد</string>
     <string name="manage_new_category">فئة جديدة</string>
     <string name="manage_place_title">مكان</string>
