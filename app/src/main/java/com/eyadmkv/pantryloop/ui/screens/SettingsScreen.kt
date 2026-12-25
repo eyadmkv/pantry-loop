@@ -108,6 +108,10 @@ fun SettingsScreen(
     // change inside a sheet, so the screen is not two controls sitting open.
     var languageSheet by remember { mutableStateOf(false) }
     var themeSheet by remember { mutableStateOf(false) }
+    // Privacy leaves the app through the browser. On a phone with no browser the
+    // intent resolves to nothing, and a row that looks alive and does nothing is
+    // worse than one that is absent: the tap says so under the row.
+    var privacyFailed by remember { mutableStateOf(false) }
 
     // Reminders cannot appear without notification permission on Android 13+, and
     // the worker simply returns when it is missing. So the switch asks, and when
@@ -681,21 +685,45 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.size(Spacing.xs))
-                Text(
-                    text = stringResource(R.string.settings_privacy),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = iosTint(),
+                // Same row shape as Licences, and deliberately not the same ending:
+                // no chevron, because this one leaves the app and Licences stays in
+                // it, and a subtitle that says where it goes before the tap.
+                Row(
                     modifier = Modifier
-                        .heightIn(min = 44.dp)
-                        .iosPressable {
+                        .fillMaxWidth()
+                        .iosPressableRow(colors.fill) {
+                            privacyFailed = false
                             runCatching {
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL)),
                                 )
-                            }
-                        },
-                )
+                            }.onFailure { privacyFailed = true }
+                        }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = Spacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_privacy),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = iosTint(),
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_privacy_desc),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (privacyFailed) {
+                    Text(
+                        text = stringResource(R.string.settings_privacy_failed, PRIVACY_URL),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = Spacing.xs, bottom = Spacing.xs),
+                    )
+                }
                 Spacer(Modifier.size(Spacing.xs))
                 Text(
                     text = stringResource(R.string.off_attribution),

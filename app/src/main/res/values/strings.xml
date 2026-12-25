@@ -184,6 +184,8 @@
     <string name="settings_crash_chooser">Send crash report</string>
     <string name="settings_crash_subject">Pantry Loop crash report</string>
     <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_desc">Opens in your browser</string>
+    <string name="settings_privacy_failed">No browser to open it with. The page is at %1$s</string>
     <string name="settings_build">Build %1$d · %2$s</string>
     <string name="settings_version">Pantry Loop %1$s</string>
     <string name="settings_about_body">Local-first pantry inventory. This build keeps everything on this device: no account, no server, no sync.</string>
