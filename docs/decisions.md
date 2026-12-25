@@ -215,6 +215,8 @@ holds at every width the app supports, which is why it is the number here.
 
 `DEC-038` cites `DEC-032` and `DEC-033` for "a leftover's source, the day it was
 cooked and its shelf life", and `DEC-040` cites `DEC-037` for the destructive red.
+`DEC-030` (Western digits in both languages) is cited in `domain/CalendarGrid.kt` and
+in DEC-043 below, and is unrecorded for the same reason.
 None of the three appears in the table above, and the table jumps from DEC-022 to
 DEC-038, so DEC-023 to DEC-037 were never recorded here.
 What the build actually does is in `domain/Leftovers.kt` and `data/Entities.kt`,
