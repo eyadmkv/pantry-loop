@@ -161,7 +161,7 @@
     <string name="settings_expiry_window_desc">كل مكان يستخدم هذه النافذة إلا إذا كان له نافذة خاصة به.</string>
     <string name="window_days">%1$s أيام</string>
     <string name="settings_reminders">تذكيرات الانتهاء</string>
-    <string name="settings_reminders_desc">تذكير لكل صنف، في اليوم الذي يدخل فيه نافذة التنبيه.</string>
+    <string name="settings_reminders_desc">تذكير لكل صنف، في اليوم الذي يدخل فيه النافذة الافتراضية.</string>
     <string name="settings_account">الحساب</string>
     <string name="settings_account_local">بلا حساب. كل شيء يبقى على هذا الجهاز. المزامنة والمشاركة العائلية تحتاجان حسابًا، ولا يوجد حساب بعد.</string>
     <string name="workspace_household">عائلي</string>

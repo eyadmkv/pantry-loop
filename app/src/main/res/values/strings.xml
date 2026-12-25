@@ -157,7 +157,7 @@
     <string name="settings_expiry_window">Default window</string>
     <string name="settings_expiry_window_desc">Every place uses this unless it has a window of its own.</string>
     <string name="settings_reminders">Expiry reminders</string>
-    <string name="settings_reminders_desc">One reminder per item, the day it enters the warning window.</string>
+    <string name="settings_reminders_desc">One reminder per item, on the day it enters the default window.</string>
     <string name="settings_account">Account</string>
     <string name="settings_account_local">No account. Everything stays on this device. Sync and household sharing need an account, and there is none yet.</string>
     <string name="workspace_household">Household</string>

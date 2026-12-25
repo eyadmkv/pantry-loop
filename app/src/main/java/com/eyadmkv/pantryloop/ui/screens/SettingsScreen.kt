@@ -543,39 +543,36 @@ fun SettingsScreen(
                 }
             }
 
-            // The update switch belongs beside the version it acts on, not glued
-            // under the expiry window it has nothing to do with.
-            Spacer(Modifier.height(20.dp))
-            SectionCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.settings_check_updates),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_check_updates_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IosSwitch(
-                        checked = prefs.checkForUpdates,
-                        onCheckedChange = onCheckForUpdates,
-                        label = stringResource(R.string.settings_check_updates),
-                    )
-                }
-            }
-
             IosSectionHeader(text = stringResource(R.string.settings_about))
             SectionCard {
+            // The switch and the version it acts on are one card: the check decides
+            // whether the line under it can ever say a newer version exists.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_check_updates),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_check_updates_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IosSwitch(
+                    checked = prefs.checkForUpdates,
+                    onCheckedChange = onCheckForUpdates,
+                    label = stringResource(R.string.settings_check_updates),
+                )
+            }
+            IosSeparator(leadingInset = SeparatorInset)
             // The version line is also the notice: when a check has found something
             // newer it becomes a link to the releases page, and while updates are
             // switched off it stays a plain line of text.
