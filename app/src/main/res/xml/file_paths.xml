@@ -3,4 +3,6 @@
     <!-- Only the backup written for a share lives here, and only for the length of
          the share: the cache is the app's own, not the user's files. -->
     <cache-path name="backups" path="backups/" />
+    <!-- The last crash report, written by CrashLog and shared by hand (DEC-051). -->
+    <cache-path name="crash" path="crash/" />
 </paths>

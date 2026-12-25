@@ -183,6 +183,11 @@
     <string name="settings_restore_done">تمت استعادة %1$s</string>
     <string name="counts_separator">"، "</string>
     <string name="settings_about">حول</string>
+    <string name="settings_crash">إرسال تقرير عطل</string>
+    <string name="settings_crash_desc">حفظ التطبيق ما حدث آخر مرة أُغلق فيها من نفسه.</string>
+    <string name="settings_crash_chooser">إرسال تقرير العطل</string>
+    <string name="settings_crash_subject">تقرير عطل من Pantry Loop</string>
+    <string name="settings_privacy">الخصوصية</string>
     <string name="settings_build">رقم البناء %1$s · %2$s</string>
     <string name="settings_version">Pantry Loop %1$s</string>
     <string name="settings_about_body">مخزون مؤن محلي أولًا. هذه النسخة تحتفظ بكل شيء على هذا الجهاز: بلا حساب، بلا خادم، بلا مزامنة.</string>

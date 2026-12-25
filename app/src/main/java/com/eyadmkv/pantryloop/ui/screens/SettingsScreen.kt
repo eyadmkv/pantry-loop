@@ -94,6 +94,9 @@ fun SettingsScreen(
     var pendingRestore by remember { mutableStateOf<PendingRestore?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
     var restored by remember { mutableStateOf<com.eyadmkv.pantryloop.data.BackupCodec.Counts?>(null) }
+    // Checked once when the screen opens: a crash report that appears mid-session is
+    // not a thing, and re-reading the disk on every recomposition is not free.
+    val crashReport = remember { com.eyadmkv.pantryloop.data.CrashLog.hasReport(context) }
     var openPlace by remember { mutableStateOf<ManageRow?>(null) }
     var openCategory by remember { mutableStateOf<ManageRow?>(null) }
     var creatingPlace by remember { mutableStateOf(false) }
@@ -596,6 +599,55 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = SeparatorInset, end = SeparatorInset, bottom = 8.dp),
                 )
+                // Only when there is something to send. A row that is always there and
+                // usually does nothing is a row nobody trusts (DEC-051).
+                if (crashReport) {
+                    IosSeparator(leadingInset = SeparatorInset)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .iosPressable {
+                                runCatching {
+                                    val file = com.eyadmkv.pantryloop.data.CrashLog.file(context)
+                                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        file,
+                                    )
+                                    context.startActivity(
+                                        Intent.createChooser(
+                                            Intent(Intent.ACTION_SEND).apply {
+                                                type = "text/plain"
+                                                putExtra(Intent.EXTRA_STREAM, uri)
+                                                putExtra(
+                                                    Intent.EXTRA_SUBJECT,
+                                                    context.getString(R.string.settings_crash_subject),
+                                                )
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            },
+                                            context.getString(R.string.settings_crash_chooser),
+                                        ),
+                                    )
+                                }.onFailure { status = it.message }
+                            }
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = SeparatorInset, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_crash),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_crash_desc),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
                 IosSeparator(leadingInset = SeparatorInset)
             }
             Column(modifier = Modifier.padding(horizontal = SeparatorInset, vertical = 10.dp)) {
@@ -610,6 +662,21 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_about_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.size(Spacing.xs))
+                Text(
+                    text = stringResource(R.string.settings_privacy),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = iosTint(),
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .iosPressable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_URL)),
+                                )
+                            }
+                        },
                 )
                 Spacer(Modifier.size(Spacing.xs))
                 Text(
@@ -869,6 +936,9 @@ fun SettingsScreen(
     }
 
 }
+
+/** Where the privacy page lives (DEC-052). */
+const val PRIVACY_URL = "https://github.com/eyadmkv/pantry-loop/blob/main/docs/privacy.md"
 
 /**
  * When turning reminders on has to ask for notification permission. Android 13 is

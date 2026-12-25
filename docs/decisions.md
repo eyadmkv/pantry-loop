@@ -617,3 +617,55 @@ needs.
 **What this costs.** Nothing to build, and one habit: no APK leaves the machine
 without the number going up. A build that reuses a versionCode is a build nobody can
 identify later, and the only reason to do it is that nobody was watching.
+
+## DEC-051: A crash leaves a file, not a silence
+
+Date: 2026-12-25. Status: accepted.
+
+There is no crash-reporting service here and there will not be one: it would mean an
+account, an SDK and a stream of other people's data to a third party, in an app whose
+whole argument is that nothing leaves the phone. But "no service" cannot mean "no
+evidence". Without a file, a crash on someone else's phone arrives as the words "it
+crashed", which cannot be matched to a build, a phone or a line of code.
+
+The app installs an uncaught exception handler before it builds anything else, so a
+crash during startup is caught too. The handler writes a plain text report: when,
+version name and code, the commit the APK was built from, Android release and API
+level, device, thread, the exception with its cause chain, and the stack. Then it
+hands the crash to whoever was handling it before, so this changes what is kept and
+nothing about what happens.
+
+**Reachable without the UI.** The report goes to the app's cache, and on Android 10
+and later also to the public Downloads folder as `pantry-loop-crash.txt` through
+MediaStore, which needs no permission. That copy is the point: if the app crashes
+every time it starts, the person can open Files, find the file and send it without
+the app ever opening. Settings > About also offers a Send crash report row, but only
+when a report exists, and it shares the same file through the share sheet the backup
+uses.
+
+**What it cannot do.** A force stop is not a crash: nothing throws, so there is
+nothing to record, and the file from a previous crash simply stays where it was.
+Below Android 10 there is no Downloads copy without a storage permission this app does
+not ask for, so on Android 8 and 9 the report needs the app to open, or `adb`. The
+file is plain text and is never sent anywhere by the app.
+
+## DEC-052: The privacy page describes the build, not the intention
+
+Date: 2026-12-25. Status: accepted.
+
+`docs/privacy.md` says what this APK actually does, and it is linked from About. It
+was written by reading the code, not by describing what a local-first app ought to
+do, because a privacy page that is true only of the plan is worse than none: it is a
+promise the build breaks silently.
+
+What it says, and why each line is true here: a barcode goes to Open Food Facts only
+when someone taps Look up; the app asks GitHub for the newest release while Check for
+updates is on, which is the default, so that request happens on a fresh install and
+the page says so; Android's own backup includes the database because `allowBackup` is
+true, which is a copy to the user's Google account that this app does not control and
+the page says that too; a crash report is written to the device and never sent by the
+app; and a backup file exists only when someone makes one.
+
+Two rules for keeping it honest. If a network call is added, the page changes in the
+same commit. If a switch changes the default, the page changes with it. The page is
+part of the build's contract, not documentation about it.

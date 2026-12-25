@@ -2,6 +2,7 @@ package com.eyadmkv.pantryloop
 
 import android.app.Application
 import com.eyadmkv.pantryloop.data.AppDatabase
+import com.eyadmkv.pantryloop.data.CrashLog
 import com.eyadmkv.pantryloop.data.InventoryRepository
 import com.eyadmkv.pantryloop.data.OpenFoodFactsClient
 import com.eyadmkv.pantryloop.data.PreferencesStore
@@ -30,6 +31,9 @@ class PantryApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Before the container, so a crash while the database is opening is kept too
+        // (DEC-051). It only records; it does not change what happens next.
+        CrashLog.install(this)
         container = AppContainer(this)
     }
 }
