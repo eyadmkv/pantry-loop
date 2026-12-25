@@ -86,7 +86,7 @@ fun ScanScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .heightIn(min = 44.dp)
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
@@ -131,7 +131,7 @@ fun ScanScreen(
                             color = iosTint(),
                             modifier = Modifier
                                 .iosPressable { onUseProduct(current.name, current.barcode) }
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = Spacing.sm),
                         )
                         Spacer(Modifier.size(Spacing.sm))
                         TextButton(onClick = onReset) { Text(stringResource(R.string.scan_again)) }
@@ -191,7 +191,7 @@ fun ScanScreen(
                         color = iosTint(),
                         modifier = Modifier
                             .iosPressable { onLookup(state.barcode) }
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = Spacing.md),
                     )
                 }
             }
@@ -286,7 +286,7 @@ fun ScanScreen(
                         val code = manual.trim()
                         if (code.isNotEmpty()) onLookup(code)
                     }
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = Spacing.md),
             )
         }
         }
@@ -424,7 +424,7 @@ fun ScanPermissionState(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .iosPressable { if (refusedForGood) onOpenSettings() else onGrant() }
-                .padding(vertical = 8.dp),
+                .padding(vertical = Spacing.sm),
         )
     }
 }

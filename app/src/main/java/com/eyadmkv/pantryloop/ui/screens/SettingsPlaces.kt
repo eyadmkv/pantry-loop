@@ -52,6 +52,7 @@ import com.eyadmkv.pantryloop.ui.components.iosPressable
 import com.eyadmkv.pantryloop.ui.components.iosPressableRow
 import com.eyadmkv.pantryloop.ui.components.iosTint
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Spacing
 
 /**
  * One place or category as Settings shows it: the label, whether the app ships
@@ -96,7 +97,7 @@ internal fun ManageSection(
                     .fillMaxWidth()
                     .iosPressableRow(colors.fill) { onOpen(row) }
                     .heightIn(min = 48.dp)
-                    .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                    .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -137,7 +138,7 @@ internal fun ManageSection(
             tint = iosTint(),
             modifier = Modifier.size(15.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Spacing.sm))
         Text(
             text = newLabel,
             style = MaterialTheme.typography.bodyLarge,
@@ -219,10 +220,10 @@ internal fun ManageSheetContent(
             .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
-            .padding(bottom = 16.dp),
+            .padding(bottom = Spacing.lg),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -245,7 +246,7 @@ internal fun ManageSheetContent(
             },
         ) 
 
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
             if (editable) {
                 Text(
                     text = stringResource(R.string.field_name),
@@ -269,7 +270,7 @@ internal fun ManageSheetContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = Spacing.sm),
                 )
                 Box(
                     modifier = Modifier
@@ -282,18 +283,18 @@ internal fun ManageSheetContent(
                         text = stringResource(R.string.manage_name_refused),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier.padding(top = Spacing.sm),
                     )
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(Spacing.lg))
             } else {
                 Text(
                     text = stringResource(R.string.manage_built_in),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = Spacing.xs),
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(Spacing.lg))
             }
 
             // The place's own window, next to its name: one sheet per place, so
@@ -318,7 +319,7 @@ internal fun ManageSheetContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Spacing.sm))
                     IosChevron()
                 }
                 Box(
@@ -327,7 +328,7 @@ internal fun ManageSheetContent(
                         .height(1.dp)
                         .background(colors.separator),
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(Spacing.lg))
             }
 
             Text(
@@ -335,13 +336,13 @@ internal fun ManageSheetContent(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Spacing.sm))
             if (row == null || row.contents.isEmpty()) {
                 Text(
                     text = contentsEmpty,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp),
+                    modifier = Modifier.padding(bottom = Spacing.xs),
                 )
             } else {
                 Column(modifier = Modifier.heightIn(max = 176.dp).verticalScroll(rememberScrollState())) {
@@ -358,10 +359,10 @@ internal fun ManageSheetContent(
         }
 
         if (editable && onArchive != null) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(Spacing.md))
             IosSeparator(leadingInset = 20.dp)
-            Spacer(Modifier.height(4.dp))
-            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Spacer(Modifier.height(Spacing.xs))
+            Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -380,7 +381,7 @@ internal fun ManageSheetContent(
                         text = archiveHint,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp),
+                        modifier = Modifier.padding(bottom = Spacing.xs),
                     )
                 }
             }

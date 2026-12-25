@@ -127,7 +127,7 @@ fun ItemDetailsScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {
@@ -147,7 +147,7 @@ fun ItemDetailsScreen(
                 modifier = Modifier
                     .touchTarget()
                     .iosPressable(onEdit)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
             )
         }
 
@@ -155,7 +155,7 @@ fun ItemDetailsScreen(
             item {
                 Column(
                     modifier = Modifier
-                        .padding(horizontal = CardInset, vertical = 4.dp)
+                        .padding(horizontal = CardInset, vertical = Spacing.xs)
                         .let { base ->
                             if (transition != null) {
                                 with(transition.shared) {
@@ -196,7 +196,7 @@ fun ItemDetailsScreen(
             }
 
             item {
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing.md))
                 SectionCard {
                     DetailRow(
                         label = stringResource(R.string.details_place),
@@ -321,7 +321,7 @@ fun ItemDetailsScreen(
                             text = stringResource(R.string.details_no_history),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = SeparatorInset, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = SeparatorInset, vertical = Spacing.md),
                         )
                     }
                 } else {
@@ -335,7 +335,7 @@ fun ItemDetailsScreen(
             }
 
             item {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(Spacing.xl))
                 SectionCard {
                     Row(
                         modifier = Modifier
@@ -352,7 +352,7 @@ fun ItemDetailsScreen(
                             tint = MaterialTheme.colorScheme.error,
                             modifier = Modifier.size(18.dp),
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(Spacing.sm))
                         Text(
                             text = stringResource(R.string.action_delete),
                             style = MaterialTheme.typography.bodyLarge,
@@ -364,7 +364,7 @@ fun ItemDetailsScreen(
                     text = stringResource(R.string.details_delete_note),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = CardInset + 4.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = CardInset + Spacing.xs, vertical = Spacing.sm),
                 )
                 Spacer(Modifier.height(Spacing.xxl))
             }
@@ -456,7 +456,7 @@ private fun DetailRow(
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.iosPressable(onClick) else Modifier)
             .heightIn(min = 48.dp)
-            .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
+            .padding(start = SeparatorInset, end = CardInset, top = Spacing.md, bottom = Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -472,7 +472,7 @@ private fun DetailRow(
                 tint = valueColor,
                 modifier = Modifier.size(14.dp),
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(Spacing.xs))
         }
         Text(
             text = value,
@@ -506,7 +506,7 @@ private fun ActionRow(
                 tint = tint,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Spacing.md))
         }
         Text(
             text = label,
@@ -557,7 +557,7 @@ private fun MovementRow(movement: MovementRecord) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .padding(start = SeparatorInset, end = CardInset, top = 8.dp, bottom = 8.dp),
+            .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {

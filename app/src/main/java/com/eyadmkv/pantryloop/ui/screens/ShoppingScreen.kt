@@ -127,13 +127,13 @@ fun ShoppingScreen(
             // this title a bar lower than Settings' (DEC-044).
             modifier = Modifier,
         ) {}
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         SectionCard {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .padding(start = SeparatorInset, end = 4.dp),
+                    .padding(start = SeparatorInset, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicTextField(
@@ -176,7 +176,7 @@ fun ShoppingScreen(
         }
 
         if (unchecked.isNotEmpty() || checked.isNotEmpty() || needs.isNotEmpty()) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(Spacing.xs))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -192,7 +192,7 @@ fun ShoppingScreen(
                         )
                         onShare(text)
                     }
-                    .padding(horizontal = SeparatorInset, vertical = 10.dp),
+                    .padding(horizontal = SeparatorInset, vertical = Spacing.md),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -201,7 +201,7 @@ fun ShoppingScreen(
                     tint = colors.tint,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(Spacing.md))
                 Text(
                     text = stringResource(R.string.shopping_share),
                     style = MaterialTheme.typography.bodyLarge,
@@ -215,7 +215,7 @@ fun ShoppingScreen(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .iosPressableRow(colors.fill) { quickAddOpen = true }
-                .padding(horizontal = SeparatorInset, vertical = 10.dp),
+                .padding(horizontal = SeparatorInset, vertical = Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -224,7 +224,7 @@ fun ShoppingScreen(
                 tint = colors.tint,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Spacing.md))
             Text(
                 text = stringResource(R.string.shopping_quick_add),
                 style = MaterialTheme.typography.bodyLarge,
@@ -232,7 +232,7 @@ fun ShoppingScreen(
             )
         }
         // The field is a control, the list is its own thing: a full 16dp between them.
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(Spacing.lg))
 
         LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (!loaded) {
@@ -339,7 +339,7 @@ fun ShoppingScreen(
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier
                                 .iosPressable(onClearChecked)
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = Spacing.xs),
                         )
                     }
                 }
@@ -392,13 +392,13 @@ private fun ShoppingRow(
         )
         // 16dp between the ring and the first letter, measured ink to ink. The
         // ring is 22dp inside a 24dp box, so 13dp here lands at 16.
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(Spacing.md))
         Column(
             modifier = Modifier
                 .weight(1f)
                 // Tapping the words edits them; the checkbox keeps its own tap.
                 .iosPressable(onEdit)
-                .padding(vertical = 8.dp),
+                .padding(vertical = Spacing.sm),
         ) {
             Text(
                 text = item.name,
@@ -513,10 +513,10 @@ internal fun EditShoppingItemSheetContent(
                     .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
                     .background(colors.card)
                     .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
+                    .padding(bottom = Spacing.lg),
             ) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = 2.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
@@ -535,7 +535,7 @@ internal fun EditShoppingItemSheetContent(
                     onCancel = onDismiss,
                     onConfirm = { onSave(name.trim(), parsed, unit) },
                 ) 
-                Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
                     Text(
                         text = stringResource(R.string.field_name),
                         style = MaterialTheme.typography.labelMedium,
@@ -552,7 +552,7 @@ internal fun EditShoppingItemSheetContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 44.dp)
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = Spacing.sm),
                     )
                     Box(
                         modifier = Modifier
@@ -560,7 +560,7 @@ internal fun EditShoppingItemSheetContent(
                             .height(1.dp)
                             .background(colors.separator),
                     )
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(Spacing.lg))
                     Text(
                         text = stringResource(R.string.field_quantity),
                         style = MaterialTheme.typography.labelMedium,
@@ -582,12 +582,12 @@ internal fun EditShoppingItemSheetContent(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 44.dp)
-                                .padding(vertical = 8.dp),
+                                .padding(vertical = Spacing.sm),
                         )
                         Row(
                             modifier = Modifier
                                 .iosPressable { unitMenuOpen = true }
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                                .padding(horizontal = Spacing.sm, vertical = Spacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -595,7 +595,7 @@ internal fun EditShoppingItemSheetContent(
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = iosTint(),
                             )
-                            Spacer(Modifier.size(4.dp))
+                            Spacer(Modifier.size(Spacing.xs))
                             IosChevron(tint = iosTint())
                         }
                     }
@@ -605,7 +605,7 @@ internal fun EditShoppingItemSheetContent(
                             .height(1.dp)
                             .background(colors.separator),
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(Spacing.sm))
                 }
             }
 
@@ -658,19 +658,19 @@ internal fun QuickAddSheetContent(
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(20.dp)) {
+            Column(Modifier.padding(Spacing.xl)) {
                 Text(
                     text = stringResource(R.string.shopping_quick_add_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Spacing.sm))
                 Text(
                     text = stringResource(R.string.shopping_quick_add_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing.md))
                 // The field is a field: the same fill and rounded edge every other
                 // input in the app has, so three typed lines do not read as body text.
                 val fieldColors = LocalPantryColors.current
@@ -686,10 +686,10 @@ internal fun QuickAddSheetContent(
                         .heightIn(min = 120.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(fieldColors.fill)
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = Spacing.md, vertical = Spacing.md)
                         .testTag("quick-add-field"),
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Spacing.sm))
                 Text(
                     text = pluralStringResource(
                         R.plurals.shopping_quick_add_count,
@@ -699,7 +699,7 @@ internal fun QuickAddSheetContent(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(Spacing.md))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     // Cancel is the way out, not the action: it does not wear the
                     // accent, so the screen has one primary.

@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.core.tween
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Spacing
 import com.eyadmkv.pantryloop.ui.theme.Motion
 
 /**
@@ -57,7 +58,7 @@ fun UndoBar(
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = Spacing.lg)
                 .padding(bottom = bottomInset)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
@@ -65,7 +66,7 @@ fun UndoBar(
                 .background(colors.card)
                 .border(0.5.dp, colors.separator, RoundedCornerShape(16.dp))
                 .heightIn(min = 52.dp)
-                .padding(start = 16.dp, end = 6.dp),
+                .padding(start = Spacing.lg, end = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -81,7 +82,7 @@ fun UndoBar(
                             onAction()
                             onDismiss()
                         }
-                        .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
+                        .touchTarget().padding(horizontal = Spacing.md, vertical = Spacing.lg),
                 ) {
                     Text(
                         text = actionLabel,

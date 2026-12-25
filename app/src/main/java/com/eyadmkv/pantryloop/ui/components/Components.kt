@@ -226,7 +226,7 @@ private fun QuantityStepper(
                 maxLines = 1,
             )
             entry.unit?.let { unit ->
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Spacing.xs))
                 // One size for the whole quantity, unit included, and quieter by
                 // colour alone: the unit qualifies the number, it does not weigh
                 // the same as the name, and size is not what separates them.
@@ -390,7 +390,7 @@ fun ItemQuantityStepper(
                 modifier = Modifier.alignByBaseline(),
             )
             entry.unit?.let { unit ->
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Spacing.xs))
                 // One size for the whole quantity, unit included: size is what
                 // splits "3 pack" into a number and a word. The unit is quieter by
                 // colour alone, which is the same relationship the list row uses.
@@ -567,7 +567,7 @@ fun StockLedgerRow(
             // One height for every row, taken from the token the spec set for a
             // single-line row. The stepper is 44 tall, so 6 above and below holds it.
             .heightIn(min = RowMinHeight)
-            .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+            .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
     ) {
         if (largeFont) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -598,7 +598,7 @@ fun StockLedgerRow(
                         // so it wraps to two lines rather than ending in an ellipsis.
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 18.dp * fontScale.coerceIn(1f, 2f)),
+                        modifier = Modifier.padding(start = Spacing.lg * fontScale.coerceIn(1f, 2f)),
                     )
                 }
             }
@@ -744,7 +744,7 @@ fun PartLine(
             )
         }
         if (second != null) {
-            if (first != null) Spacer(Modifier.width(4.dp))
+            if (first != null) Spacer(Modifier.width(Spacing.xs))
             Text(
                 text = second,
                 style = style,
@@ -994,12 +994,12 @@ fun SkeletonRow(
                     .clip(RoundedCornerShape(999.dp))
                     .background(LocalPantryColors.current.separator),
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Spacing.md))
         }
         Column(modifier = Modifier.weight(1f)) {
             SkeletonBar(width = 132.dp, height = 15.dp)
             if (lines > 1) {
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(Spacing.sm))
                 SkeletonBar(width = 84.dp, height = 11.dp)
             }
         }

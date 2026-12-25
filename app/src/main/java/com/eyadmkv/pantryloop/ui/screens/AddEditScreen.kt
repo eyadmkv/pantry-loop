@@ -146,7 +146,7 @@ fun AddEditScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .heightIn(min = 44.dp)
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = Spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -155,7 +155,7 @@ fun AddEditScreen(
                 color = iosTint(),
                 modifier = Modifier
                     .iosPressable(onBack)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
             )
             Spacer(Modifier.weight(1f))
             Text(
@@ -184,16 +184,16 @@ fun AddEditScreen(
                             if (isLeftover) shelfLifeDays else null,
                         )
                     }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
             )
         }
         Text(
             text = stringResource(if (editing == null) R.string.add_title else R.string.edit_title),
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = CardInset, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = CardInset, vertical = Spacing.xs),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
 
         Column(
             modifier = Modifier
@@ -205,7 +205,7 @@ fun AddEditScreen(
                     text = stringResource(R.string.add_from_barcode, barcode),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = CardInset, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = CardInset, vertical = Spacing.xs),
                 )
             }
 
@@ -246,7 +246,7 @@ fun AddEditScreen(
                         text = stringResource(R.string.add_another_batch, existing.name),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = SeparatorInset, end = CardInset, bottom = 10.dp),
+                        modifier = Modifier.padding(start = SeparatorInset, end = CardInset, bottom = Spacing.md),
                     )
                 }
             }
@@ -262,7 +262,7 @@ fun AddEditScreen(
                     onSelect = { mode = if (it == 0) TrackingMode.QUANTITY else TrackingMode.STOCK_STATE },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(8.dp),
+                        .padding(Spacing.sm),
                 )
             }
 
@@ -324,7 +324,7 @@ fun AddEditScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 44.dp)
-                        .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                        .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -544,7 +544,7 @@ private fun FormTextField(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = SeparatorInset, end = CardInset, top = 8.dp, bottom = 8.dp),
+            .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
     ) {
         Text(
             text = label,
@@ -602,7 +602,7 @@ private fun MenuRow(label: String, value: String, onClick: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Spacing.sm))
         IosChevron()
     }
 }
@@ -704,7 +704,7 @@ private fun LeftoverUseBy(date: LocalDate?, today: LocalDate, locale: java.util.
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
-            .padding(start = SeparatorInset, end = CardInset, top = 8.dp, bottom = 8.dp),
+            .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

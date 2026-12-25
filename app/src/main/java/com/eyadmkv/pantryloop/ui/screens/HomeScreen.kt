@@ -138,13 +138,13 @@ fun HomeScreen(
                     text = parts.joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = CardInset, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = CardInset, vertical = Spacing.md),
                 )
             }
 
             if (attention.isEmpty()) {
                 item {
-                    Column(modifier = Modifier.padding(horizontal = CardInset, vertical = 8.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = CardInset, vertical = Spacing.sm)) {
                         Text(
                             text = stringResource(R.string.home_nothing_attention),
                             style = MaterialTheme.typography.bodyLarge,
@@ -225,14 +225,14 @@ fun HomeScreen(
 
         if (unchecked > 0 || needs.isNotEmpty()) {
             item {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(Spacing.xl))
                 SectionCard {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .iosPressable(onOpenShopping)
                             .heightIn(min = 44.dp)
-                            .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
+                            .padding(start = SeparatorInset, end = CardInset, top = Spacing.md, bottom = Spacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -268,7 +268,7 @@ fun HomeScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = SeparatorInset, end = CardInset, top = 12.dp, bottom = 12.dp),
+                            .padding(start = SeparatorInset, end = CardInset, top = Spacing.md, bottom = Spacing.md),
                     ) {
                         Text(
                             // Digits passed as text, not as numbers: formatted as a

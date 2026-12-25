@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Spacing
 import com.eyadmkv.pantryloop.ui.theme.TouchTarget
 
 /**
@@ -84,7 +85,7 @@ fun IosSectionHeader(text: String, modifier: Modifier = Modifier, trailing: Stri
         modifier = modifier
             .fillMaxWidth()
             // Closer to its own rows than to the section above it: 24 above, 8 below.
-            .padding(start = CardInset + SeparatorInset, end = CardInset + SeparatorInset, top = 24.dp, bottom = 8.dp),
+            .padding(start = CardInset + SeparatorInset, end = CardInset + SeparatorInset, top = Spacing.xxl, bottom = Spacing.sm),
         verticalAlignment = Alignment.Bottom,
     ) {
         Text(
@@ -130,7 +131,7 @@ fun IosSeparator(modifier: Modifier = Modifier, leadingInset: Dp = SeparatorInse
         modifier = modifier
             .fillMaxWidth()
             // The spec: starts at the text edge and stops 16 short of the trailing edge.
-            .padding(start = leadingInset, end = 16.dp)
+            .padding(start = leadingInset, end = Spacing.lg)
             .height(0.5.dp)
             .background(colors.separator),
     )
@@ -288,7 +289,7 @@ fun IosLargeTitle(
             Row(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 8.dp),
+                    .padding(end = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 actions()
@@ -299,7 +300,7 @@ fun IosLargeTitle(
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .padding(start = CardInset, end = CardInset, top = 4.dp, bottom = 8.dp)
+                .padding(start = CardInset, end = CardInset, top = Spacing.xs, bottom = Spacing.sm)
                 .alpha(1f - f * 1.6f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -421,7 +422,7 @@ fun IosAlertCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 18.dp),
+                    .padding(horizontal = Spacing.lg, vertical = Spacing.lg),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -431,7 +432,7 @@ fun IosAlertCard(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 if (message != null) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(Spacing.xs))
                     Text(
                         text = message,
                         style = MaterialTheme.typography.bodySmall,
@@ -570,10 +571,10 @@ fun IosActionSheetCard(
             .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
-            .padding(bottom = 16.dp),
+            .padding(bottom = Spacing.lg),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -585,7 +586,7 @@ fun IosActionSheetCard(
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -595,7 +596,7 @@ fun IosActionSheetCard(
                 modifier = Modifier
                     .touchTarget()
                     .iosPressable(onCancel)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.lg),
             )
             Text(
                 text = title,
@@ -727,7 +728,7 @@ fun ScreenTitleRow(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .iosPressable(onAction)
-                    .padding(start = 8.dp),
+                    .padding(start = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
@@ -736,7 +737,7 @@ fun ScreenTitleRow(
                     tint = tint,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(Spacing.xs))
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,

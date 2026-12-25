@@ -228,9 +228,9 @@ fun SettingsScreen(
             text = stringResource(R.string.settings_title),
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = CardInset, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = CardInset, vertical = Spacing.xs),
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
 
         Column(
             modifier = Modifier
@@ -250,7 +250,7 @@ fun SettingsScreen(
                     onSelect = { onWindowDays(listOf(3, 5, 7)[it]) },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SeparatorInset, vertical = 8.dp),
+                        .padding(horizontal = SeparatorInset, vertical = Spacing.sm),
                 )
                 Text(
                     text = stringResource(R.string.settings_expiry_window_desc),
@@ -258,14 +258,14 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = SeparatorInset, end = CardInset, bottom = 10.dp),
+                        .padding(start = SeparatorInset, end = CardInset, bottom = Spacing.md),
                 )
                 IosSeparator()
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                        .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -301,7 +301,7 @@ fun SettingsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
+                            .padding(start = SeparatorInset, end = CardInset, top = Spacing.md, bottom = Spacing.md),
                     ) {
                         // Ink, not the helper grey: this is the only line on the screen
                         // that says reminders will not fire, so it is a statement, not a
@@ -316,7 +316,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.labelLarge,
                             color = iosTint(),
                             modifier = Modifier
-                                .padding(top = 6.dp)
+                                .padding(top = Spacing.sm)
                                 .iosPressable {
                                     runCatching {
                                         settingsContext.startActivity(
@@ -336,7 +336,7 @@ fun SettingsScreen(
             // Language and theme are choices, not states that need to sit open on
             // the screen: each row says what is in force and opens the app's own
             // sheet, the same one a place opens into (DEC-045).
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Spacing.xl))
             SectionCard {
                 Row(
                     modifier = Modifier
@@ -361,7 +361,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Spacing.sm))
                     IosChevron()
                 }
                 IosSeparator()
@@ -388,7 +388,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Spacing.sm))
                     IosChevron()
                 }
             }
@@ -422,7 +422,7 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SeparatorInset, vertical = 12.dp),
+                        .padding(horizontal = SeparatorInset, vertical = Spacing.md),
                 )
                 workspaces.forEach { workspace ->
                     IosSeparator()
@@ -475,7 +475,7 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .iosPressable { exportLauncher.launch("pantry-loop-backup.json") }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = SeparatorInset, vertical = 6.dp),
+                        .padding(horizontal = SeparatorInset, vertical = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -497,7 +497,7 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .iosPressable { shareBackup() }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = SeparatorInset, vertical = 6.dp),
+                        .padding(horizontal = SeparatorInset, vertical = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -522,18 +522,18 @@ fun SettingsScreen(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = iosTint(),
-                    modifier = Modifier.padding(start = CardInset + SeparatorInset, end = CardInset, top = 8.dp),
+                    modifier = Modifier.padding(start = CardInset + SeparatorInset, end = CardInset, top = Spacing.sm),
                 )
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(Spacing.xl))
             SectionCard {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .iosPressable { restoreLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = SeparatorInset, vertical = 6.dp),
+                        .padding(horizontal = SeparatorInset, vertical = Spacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -559,7 +559,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .padding(start = SeparatorInset, end = CardInset, top = 6.dp, bottom = 6.dp),
+                    .padding(start = SeparatorInset, end = CardInset, top = Spacing.sm, bottom = Spacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -597,7 +597,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_build, BuildConfig.VERSION_CODE, BuildConfig.GIT_SHA),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = SeparatorInset, end = SeparatorInset, bottom = 8.dp),
+                    modifier = Modifier.padding(start = SeparatorInset, end = SeparatorInset, bottom = Spacing.sm),
                 )
                 // Only when there is something to send. A row that is always there and
                 // usually does nothing is a row nobody trusts (DEC-051).
@@ -631,7 +631,7 @@ fun SettingsScreen(
                                 }.onFailure { status = it.message }
                             }
                             .heightIn(min = 48.dp)
-                            .padding(horizontal = SeparatorInset, vertical = 6.dp),
+                            .padding(horizontal = SeparatorInset, vertical = Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -650,7 +650,7 @@ fun SettingsScreen(
                 }
                 IosSeparator(leadingInset = SeparatorInset)
             }
-            Column(modifier = Modifier.padding(horizontal = SeparatorInset, vertical = 10.dp)) {
+            Column(modifier = Modifier.padding(horizontal = SeparatorInset, vertical = Spacing.md)) {
                 Spacer(Modifier.size(Spacing.xs))
                 Text(
                     text = stringResource(R.string.settings_licence),

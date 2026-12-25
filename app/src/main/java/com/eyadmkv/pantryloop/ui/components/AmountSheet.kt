@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Spacing
 
 /**
  * What the sheet says about the number in the field right now: whether the
@@ -94,10 +95,10 @@ fun AmountSheet(
             .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
-            .padding(bottom = 16.dp),
+            .padding(bottom = Spacing.lg),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -116,7 +117,7 @@ fun AmountSheet(
             onCancel = onDismiss,
             onConfirm = { amount?.let(onConfirm) },
         )
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.xl)) {
             Text(
                 text = fieldLabel,
                 style = MaterialTheme.typography.labelMedium,
@@ -136,7 +137,7 @@ fun AmountSheet(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 44.dp)
-                        .padding(vertical = 8.dp),
+                        .padding(vertical = Spacing.sm),
                 )
                 if (unit.isNotEmpty()) {
                     Text(
@@ -152,7 +153,7 @@ fun AmountSheet(
                     .height(1.dp)
                     .background(if (state.error) MaterialTheme.colorScheme.error else colors.separator),
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(Spacing.sm))
             Text(
                 text = state.helper,
                 style = MaterialTheme.typography.bodyMedium,

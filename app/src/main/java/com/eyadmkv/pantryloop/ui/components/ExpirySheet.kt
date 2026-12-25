@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Spacing
 import com.eyadmkv.pantryloop.domain.CalendarGrid
 import com.eyadmkv.pantryloop.domain.CalendarSystem
 import com.eyadmkv.pantryloop.ui.theme.currentLocale
@@ -121,10 +122,10 @@ fun ExpirySheetContent(
             .clip(RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet))
             .background(colors.card)
             .navigationBarsPadding()
-            .padding(bottom = 16.dp),
+            .padding(bottom = Spacing.lg),
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = Spacing.sm, bottom = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -144,7 +145,7 @@ fun ExpirySheetContent(
         ) 
 
         // What is chosen now, and what it means.
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+        Column(modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs)) {
             val chosen = pending
             Text(
                 text = chosen?.let {
@@ -170,7 +171,7 @@ fun ExpirySheetContent(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(Spacing.sm))
         val quick = listOf(
             stringResource(R.string.expiry_quick_today) to 0,
             stringResource(R.string.expiry_quick_tomorrow) to 1,
@@ -271,7 +272,7 @@ private fun ExpiryCalendar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = Spacing.md)
             .pointerInput(system, rtl, shownYear, shownMonth) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragged = 0f },
@@ -421,7 +422,7 @@ private fun ExpiryCalendar(
                         shownMonth = moved.second
                     }
                     .touchTarget()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.md),
             )
         }
     }
@@ -440,7 +441,7 @@ private fun CalendarArrow(
         modifier = Modifier
             .touchTarget()
             .iosPressable(onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .padding(horizontal = Spacing.md, vertical = Spacing.md)
             .size(22.dp),
     )
 }

@@ -53,6 +53,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.eyadmkv.pantryloop.R
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Spacing
 import com.eyadmkv.pantryloop.ui.theme.Radius
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -249,7 +250,7 @@ fun IosSheetSurface(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 4.dp),
+                .padding(top = Spacing.sm, bottom = Spacing.xs),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -277,7 +278,7 @@ fun IosSheetSurface(
                 .fillMaxWidth()
                 .then(if (detent == SheetDetent.Full) Modifier.weight(1f) else Modifier)
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp),
+                .padding(bottom = Spacing.lg),
             content = content,
         )
     }
@@ -302,7 +303,7 @@ fun SheetTextBar(
 ) {
     val colors = LocalPantryColors.current
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -312,7 +313,7 @@ fun SheetTextBar(
             modifier = Modifier
                 .iosPressable(onCancel)
                 .touchTarget()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = Spacing.md, vertical = Spacing.lg),
         )
         Text(
             text = title,
@@ -330,7 +331,7 @@ fun SheetTextBar(
                 modifier = Modifier
                     .iosPressable { if (confirmEnabled) onConfirm() }
                     .touchTarget()
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(horizontal = Spacing.md, vertical = Spacing.lg),
             )
         } else {
             // The place the word would have taken, held empty so the title stays
@@ -353,7 +354,7 @@ private fun SheetBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
-            .padding(horizontal = 8.dp),
+            .padding(horizontal = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -375,7 +376,7 @@ private fun SheetBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 8.dp),
+                .padding(horizontal = Spacing.sm),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
         if (showConfirm) {

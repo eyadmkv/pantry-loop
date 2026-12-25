@@ -118,7 +118,7 @@ fun InventoryHeader(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 7.dp)
+                        .padding(vertical = Spacing.sm)
                         .focusRequester(focus),
                     decorationBox = { inner ->
                         Box {
@@ -245,7 +245,7 @@ private fun FilterControl(filterCount: Int, onFilter: () -> Unit) {
             tint = content,
             modifier = Modifier.size(16.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Spacing.sm))
         Text(
             text = if (active) {
                 stringResource(R.string.filter_count, filterCount)

@@ -44,6 +44,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
+import com.eyadmkv.pantryloop.ui.theme.Spacing
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Inventory2
@@ -157,7 +158,7 @@ fun PantryScaffold(
                 modifier = androidx.compose.ui.Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = Spacing.xl, vertical = Spacing.sm),
             ) {
                 IosTabBar(current = current, onNavigate = onNavigate)
             }
@@ -167,7 +168,7 @@ fun PantryScaffold(
             modifier = androidx.compose.ui.Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = if (topLevel && !expanded) 80.dp else 12.dp),
+                .padding(bottom = if (topLevel && !expanded) 80.dp else Spacing.md),
         ) {
             com.eyadmkv.pantryloop.ui.components.UndoBar(
                 text = barText,
@@ -203,7 +204,7 @@ private fun PantryRail(current: Route, onNavigate: (Route) -> Unit) {
                 )
             }
             .statusBarsPadding()
-            .padding(top = 12.dp),
+            .padding(top = Spacing.md),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         RailItem(
@@ -245,7 +246,7 @@ private fun RailItem(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .iosPressable(onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
@@ -290,7 +291,7 @@ private fun IosTabBar(
             .clip(RoundedCornerShape(50))
             .background(colors.surfaceRaised)
             .border(1.dp, colors.separator, RoundedCornerShape(50))
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = Spacing.sm),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -336,7 +337,7 @@ private fun androidx.compose.foundation.layout.RowScope.TabItem(
             .clip(RoundedCornerShape(50))
             .background(if (selected) colors.fill else Color.Transparent)
             .iosPressable(onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
