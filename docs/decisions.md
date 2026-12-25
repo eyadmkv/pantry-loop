@@ -719,3 +719,37 @@ already uses for a warning (ينبّه), and ends where a reader expects a sente
 
 **The Arabic title stays as it is.** "لا يوجد شيء بعد" is the plain way to say the list
 is empty; a warmer phrasing would promise more than an empty pantry can deliver.
+
+## DEC-055: Check for updates stays on by default
+
+Date: 2026-12-25. Status: accepted, decided by the owner.
+
+The app asks GitHub for its newest release tag while this switch is on, and it ships
+with the switch on. The owner was shown exactly what that means before deciding: a
+plain GET to `api.github.com` with one `Accept` header, no body, no query parameters,
+nothing about the person or the pantry, but an IP address and a timestamp visible to
+GitHub, on every launch while the switch is on. He was also shown that one tap in
+Settings > About turns it off and that off means the request is never made. He chose
+on.
+
+**Why, in his terms.** The app is handed to people directly, not through a store that
+can tell them a newer build exists. Without the check, a build he improves never
+reaches anyone who installed the last one, and the only way to learn about an update
+is to be told. That is the trade he accepted: a request that reveals nothing about the
+pantry in exchange for a build that can tell someone it is behind.
+
+**What this decision covers.** This switch, on by default, making one request per
+launch to that host, carrying an `Accept` header and nothing else.
+
+**What it does not cover, and would need its own decision.** If the request ever
+carries anything beyond that header — a device id, a version, an install id, an
+identifier of any kind — this entry does not authorise it. If it ever happens more
+often than once per launch, this entry does not authorise that either. If the host
+changes, or the reply starts being used for something other than a version string,
+the same applies. The owner's decision was about a plain request for a tag, and it
+should not be stretched to cover a request that is no longer plain.
+
+**Recorded where it is enforced.** `PreferencesStore` defaults the flag to true and
+`UpdateFeed` is the only caller; turning the switch off means the call is never made,
+not made and ignored. `docs/privacy.md` states the same thing to the person installing
+the app, and it must keep matching this.
