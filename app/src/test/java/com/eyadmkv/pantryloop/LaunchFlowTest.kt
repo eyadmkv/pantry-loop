@@ -3,7 +3,9 @@ package com.eyadmkv.pantryloop
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performClick
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.onRoot
@@ -52,21 +54,16 @@ class LaunchFlowTest {
     @Test
     fun appStartsAndRendersTheFirstScreen() {
         // Application.onCreate ran, the container built, the database opened, the
-        // ViewModel subscribed and the first frame was drawn. The empty pantry is
-        // what a fresh install shows, and it is the whole of the first screen.
-        compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodesWithText("Nothing here yet").fetchSemanticsNodes().isNotEmpty()
-        }
-        assertTrue(
-            compose.onAllNodesWithText("Nothing here yet").fetchSemanticsNodes().isNotEmpty(),
-        )
+        // ViewModel subscribed and the first frame was drawn. The Home subtitle is
+        // only on Home, so it proves which screen the app landed on.
+        compose.waitUntil(timeoutMillis = 10_000) { count("Local to this device") > 0 }
+        assertTrue(dump(), count("Local to this device") > 0)
     }
 
     /**
      * One back is one screen. The add screen is the place a person most often
      * changes their mind, and the list behind it must be exactly where they left it.
      */
-    @Ignore("Finding: system back on the add screen finishes the activity instead of returning to the list")
     @Test
     fun backFromAddReturnsToTheList() {
         compose.waitUntil(timeoutMillis = 10_000) { count("Add item") > 0 }
@@ -81,7 +78,7 @@ class LaunchFlowTest {
         assertTrue(
             "back on the add screen did not return to the list; activity finishing=" + finishing +
                 "\n" + afterTree,
-            count("Save") == 0,
+            count("Save") == 0 && !finishing,
         )
     }
 
@@ -89,35 +86,58 @@ class LaunchFlowTest {
      * Back from a deep screen lands on the list it came from, not out of the app and
      * not two screens up.
      */
-    @Ignore("Finding: needs the back handler fixed first; the item does not reach the list in this harness yet")
     @Test
     fun backFromItemDetailsLandsOnTheList() = runBlocking {
-        val app = ApplicationProvider.getApplicationContext<PantryApplication>()
-        val fridge = app.container.repository.snapshot().locations.first { it.key == "fridge" }
-        app.container.repository.addItem(
-            name = "Milk",
-            trackingMode = TrackingMode.QUANTITY,
-            quantity = 1.0,
-            unit = MeasureUnit.LITER,
-            stockState = null,
-            expiryDate = LocalDate.now().plusDays(3),
-            locationId = fridge.id,
-        )
+        addMilkThroughTheUi()
         compose.waitUntil(timeoutMillis = 10_000) { count("Inventory") > 0 }
         compose.onAllNodesWithText("Inventory")[0].performClick()
         compose.waitForIdle()
-        compose.waitUntil(timeoutMillis = 5_000) { count("Milk") > 0 }
-        val listTree = dump()
-        assertTrue("the inventory tab did not show the item:\n" + listTree, count("Milk") > 0)
+
+        // Room emits its invalidation on a background executor, so the row arrives a
+        // moment after the write. Pump the looper and the compose clock until it does.
+        var shown = false
+        var tries = 0
+        while (!shown && tries < 80) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            compose.waitForIdle()
+            shown = count("Milk") > 0
+            if (!shown) {
+                Thread.sleep(50)
+                tries++
+            }
+        }
+        assertTrue("the item never reached the list; tries=" + tries + dump(), shown)
         compose.onAllNodesWithText("Milk")[0].performClick()
         compose.waitForIdle()
-        assertTrue("tapping the row did not open the item:\n" + dump(), count("Save") == 0)
+        assertTrue("tapping the row did not open the item:" + dump(), count("Search food") == 0)
         pressBack()
         compose.waitForIdle()
         assertTrue("back from the item did not land on the list:\n" + dump(), count("Milk") > 0)
     }
 
     private fun dump(): String = compose.onRoot(useUnmergedTree = true).printToString(maxDepth = 14)
+
+    /** Adds an item the way a person does, and waits for the row to appear. */
+    private fun addMilkThroughTheUi() {
+        compose.waitUntil(timeoutMillis = 10_000) { count("Add item") > 0 }
+        compose.onAllNodesWithText("Add item")[0].performClick()
+        compose.waitUntil(timeoutMillis = 10_000) { count("Save") > 0 }
+        compose.onAllNodes(hasSetTextAction())[0].performTextInput("Milk")
+        compose.waitForIdle()
+        compose.onAllNodesWithText("Save")[0].performClick()
+        var shown = false
+        var tries = 0
+        while (!shown && tries < 80) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            compose.waitForIdle()
+            shown = count("Milk") > 0
+            if (!shown) {
+                Thread.sleep(50)
+                tries++
+            }
+        }
+        assertTrue("the item was saved but never reached the list; tries=" + tries + dump(), shown)
+    }
 
     private fun count(text: String): Int =
         compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().size

@@ -753,3 +753,22 @@ should not be stretched to cover a request that is no longer plain.
 `UpdateFeed` is the only caller; turning the switch off means the call is never made,
 not made and ignored. `docs/privacy.md` states the same thing to the person installing
 the app, and it must keep matching this.
+
+## DEC-056: System back is one screen back, and the app owns its stack
+
+Date: 2026-12-25. Status: accepted.
+
+The launch harness found this on its first run: from the add screen, or from an
+item, pressing the system back button finished the Activity. The app keeps its own
+screen stack in PantryApp and had no BackHandler, so back fell through to the
+Activity default, which is to close. The only BackHandler in the build belonged to
+the bottom sheet. A person who pressed back on a deep screen left the app.
+
+One BackHandler at the top of the stack now pops one screen while there is more
+than one, and does nothing at the root, so the system closes the app there as it
+should. The in-app Cancel and chevrons were already correct; this makes the
+hardware button and the gesture behave the same as them.
+
+Two tests hold it: back from the add screen lands on the list and the Activity is
+not finishing, and back from an item lands on the list it came from.
+

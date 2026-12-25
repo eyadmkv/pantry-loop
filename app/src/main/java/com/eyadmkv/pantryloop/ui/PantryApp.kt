@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -134,6 +135,14 @@ fun PantryApp(
         )
     }
     val current = stack.last()
+
+    // System back is one screen back, the same as the in-app Cancel or the chevron.
+    // Without this, back fell through to the Activity and finished it, so the first
+    // back press on any deep screen left the app. At the root there is nothing to
+    // pop, so the system has it and back closes the app as it should (DEC-056).
+    BackHandler(enabled = stack.size > 1) {
+        stack.removeAt(stack.lastIndex)
+    }
 
     // A link replaces the stack rather than pushing onto it: the person arrived
     // from outside, so what is under the destination is the destination's parent,
