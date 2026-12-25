@@ -39,8 +39,11 @@ faked here. Local use with no account is the whole product, and it works offline
 - **Urgency order.** The documents specify date-first ordering for dated items and do
   not order stock urgency against expiry urgency. This build orders expired, then
   expiring soon, then out, then low, then dated, then undated.
-- **Categories and locations** are seeded and fixed; the documents leave user-defined
-  ones to P1 and beyond.
+- **Categories and locations** ship with a seeded set and the owner can add, rename
+  and archive their own. The documents leave user-defined ones to P1 and beyond; this
+  build has them, so that line is history rather than a gap. Archiving a place leaves
+  its lots where they are, unfiled, and the undo brings the place back without
+  guessing where they were.
 - **Reminders** are one job per item, opt-in, not per-item configurable windows. The
   documents list Android notifications as P1.
 
@@ -179,13 +182,22 @@ by the platform's single number:
 | Search row and its glyph | 36dp | 48dp | 48 |
 | Switch | 51x31 | 51x31 drawn, 48x48 target | 48 hit area |
 | Calendar day cell | 38x38 | 44x44 | 44 |
-| Calendar month arrows | 42x42 | 42x42 | still open |
-| "Show Hijri dates" | 141x38.3 | 141x38.3 | still open |
-| "Add", "Edit", "Look up", New place, New category | 44dp | 44dp | still open |
-| Filter pill | 105.3x36 | 105.3x36 | still open |
+| Calendar month arrows | 42x42 | 48x48 | 48 |
+| "Show Hijri dates" | 141x38.3 | 48 high | 48 |
+| "Add", "Edit", "Look up", New place, New category | 44dp | 48dp | 48 |
+| Filter pill | 105.3x36 | 105.3x40 | 40, to match the segment beside it |
+| Sheet grabber | 36x5 | 36x5 | not a target: the scrim, back and close all dismiss |
 
 Where the two numbers in a row differ, the drawing kept its size and only the box
-that answers taps grew: the switch, the shopping tick and the search glyph.
+that answers taps grew: the switch, the shopping tick, the search glyph, the month
+arrows and the Hijri toggle.
+
+**The last measurement**, taken the same way after the second pass: item details,
+home and scan report no control under 48; settings reports eight, all of them the
+40dp segments; inventory reports four, the two segments, the pill and the search
+field's own text node, which is text inside a 48dp row rather than a target of its
+own; the expiry sheet reports its 31 day cells at 44. Nothing else in the app is
+under the platform's number, and the two exceptions are the heights the owner chose.
 
 The segmented control stops at 40 because that is the height the owner chose for
 the track; a segment is 40dp square and cannot be wider or taller than the track
@@ -202,8 +214,9 @@ holds at every width the app supports, which is why it is the number here.
 ## Records cited but missing
 
 `DEC-038` cites `DEC-032` and `DEC-033` for "a leftover's source, the day it was
-cooked and its shelf life". Neither ID appears in the table above, and the table
-jumps from DEC-022 to DEC-038, so DEC-023 to DEC-037 were never recorded here.
+cooked and its shelf life", and `DEC-040` cites `DEC-037` for the destructive red.
+None of the three appears in the table above, and the table jumps from DEC-022 to
+DEC-038, so DEC-023 to DEC-037 were never recorded here.
 What the build actually does is in `domain/Leftovers.kt` and `data/Entities.kt`,
 and DEC-022 is the record for the concept. The two missing rows need their author's
 words, not a reconstruction: they are left named and empty rather than filled in.
