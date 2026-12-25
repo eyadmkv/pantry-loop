@@ -278,6 +278,14 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(8.dp),
             )
+            Text(
+                text = stringResource(R.string.settings_expiry_window_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = SeparatorInset, end = CardInset, bottom = 10.dp),
+            )
             }
 
             Spacer(Modifier.height(12.dp))
@@ -643,6 +651,12 @@ fun SettingsScreen(
             listOf(3, 5, 7, 14, 30)
                 .filter { it != prefs.windowDays && it != suggested }
                 .forEach { add(stringResource(R.string.window_days_own, it) to it) }
+            // The value in force is always in the list, even when it happens to equal
+            // the default or the suggestion, so the sheet can mark what is true now.
+            val current = windowPlace.windowDays
+            if (current != null && none { it.second == current }) {
+                add(stringResource(R.string.window_days_own, current) to current)
+            }
         }
         IosActionSheet(
             title = stringResource(R.string.window_sheet_title),

@@ -154,7 +154,8 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="theme_system">System</string>
-    <string name="settings_expiry_window">Expiring soon window</string>
+    <string name="settings_expiry_window">Default window</string>
+    <string name="settings_expiry_window_desc">Every place uses this unless it has a window of its own, below.</string>
     <string name="settings_reminders">Expiry reminders</string>
     <string name="settings_reminders_desc">One reminder per item, the day it enters the warning window.</string>
     <string name="settings_account">Account</string>
