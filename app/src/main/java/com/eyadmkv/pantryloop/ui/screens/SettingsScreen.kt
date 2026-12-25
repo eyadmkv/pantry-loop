@@ -97,6 +97,10 @@ fun SettingsScreen(
     var creatingPlace by remember { mutableStateOf(false) }
     var windowFor by remember { mutableStateOf<StorageLocationEntity?>(null) }
     var creatingCategory by remember { mutableStateOf(false) }
+    // The two choice sheets: language and theme say what is in force on the row and
+    // change inside a sheet, so the screen is not two controls sitting open.
+    var languageSheet by remember { mutableStateOf(false) }
+    var themeSheet by remember { mutableStateOf(false) }
 
     // Reminders cannot appear without notification permission on Android 13+, and
     // the worker simply returns when it is missing. So the switch asks, and when
@@ -324,65 +328,64 @@ fun SettingsScreen(
                 }
             }
 
-            // Language and theme in one block with no header of their own: they
-            // change how the app looks, not what it does, so they sit below the
-            // window and read quieter than it (DEC-044).
+            // Language and theme are choices, not states that need to sit open on
+            // the screen: each row says what is in force and opens the app's own
+            // sheet, the same one a place opens into (DEC-045).
             Spacer(Modifier.height(20.dp))
             SectionCard {
-                Text(
-                    text = stringResource(R.string.settings_language),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = SeparatorInset, top = 12.dp),
-                )
-                CapsuleSegmented(
-                    options = listOf(
-                        stringResource(R.string.language_english),
-                        stringResource(R.string.language_arabic),
-                    ),
-                    selectedIndex = when (prefs.language) {
-                        AppLanguage.ARABIC -> 1
-                        else -> 0
-                    },
-                    onSelect = {
-                        onLanguage(if (it == 0) AppLanguage.ENGLISH else AppLanguage.ARABIC)
-                    },
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SeparatorInset, vertical = 8.dp),
-                )
+                        .iosPressableRow(colors.fill) { languageSheet = true }
+                        .heightIn(min = 48.dp)
+                        .padding(start = SeparatorInset, end = CardInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_language),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = if (prefs.language == AppLanguage.ARABIC) {
+                            stringResource(R.string.language_arabic)
+                        } else {
+                            stringResource(R.string.language_english)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    IosChevron()
+                }
                 IosSeparator()
-                Text(
-                    text = stringResource(R.string.settings_theme),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = SeparatorInset, top = 12.dp),
-                )
-                CapsuleSegmented(
-                    options = listOf(
-                        stringResource(R.string.theme_light),
-                        stringResource(R.string.theme_dark),
-                        stringResource(R.string.theme_system),
-                    ),
-                    selectedIndex = when (prefs.theme) {
-                        AppTheme.LIGHT -> 0
-                        AppTheme.DARK -> 1
-                        AppTheme.SYSTEM -> 2
-                    },
-                    onSelect = {
-                        onTheme(
-                            when (it) {
-                                0 -> AppTheme.LIGHT
-                                1 -> AppTheme.DARK
-                                else -> AppTheme.SYSTEM
-                            },
-                        )
-                    },
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = SeparatorInset, vertical = 8.dp),
-                )
-                Spacer(Modifier.height(4.dp))
+                        .iosPressableRow(colors.fill) { themeSheet = true }
+                        .heightIn(min = 48.dp)
+                        .padding(start = SeparatorInset, end = CardInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_theme),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = when (prefs.theme) {
+                            AppTheme.LIGHT -> stringResource(R.string.theme_light)
+                            AppTheme.DARK -> stringResource(R.string.theme_dark)
+                            AppTheme.SYSTEM -> stringResource(R.string.theme_system)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    IosChevron()
+                }
             }
 
             IosSectionHeader(text = stringResource(R.string.settings_places))
@@ -679,6 +682,55 @@ fun SettingsScreen(
                 {
                     windowFor = locations.firstOrNull { it.id == row.id }
                 }
+            },
+        )
+    }
+
+    // Language and theme sheets. The choice applies on the tap and the sheet closes
+    // in the same frame: the language is a composition locale, so the screen redraws
+    // in the new one rather than restarting the activity (DEC-045).
+    if (languageSheet) {
+        IosActionSheet(
+            title = stringResource(R.string.settings_language),
+            options = listOf(
+                stringResource(R.string.language_english) to {
+                    languageSheet = false
+                    onLanguage(AppLanguage.ENGLISH)
+                },
+                stringResource(R.string.language_arabic) to {
+                    languageSheet = false
+                    onLanguage(AppLanguage.ARABIC)
+                },
+            ),
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { languageSheet = false },
+            selectedIndex = if (prefs.language == AppLanguage.ARABIC) 1 else 0,
+        )
+    }
+
+    if (themeSheet) {
+        IosActionSheet(
+            title = stringResource(R.string.settings_theme),
+            options = listOf(
+                stringResource(R.string.theme_light) to {
+                    themeSheet = false
+                    onTheme(AppTheme.LIGHT)
+                },
+                stringResource(R.string.theme_dark) to {
+                    themeSheet = false
+                    onTheme(AppTheme.DARK)
+                },
+                stringResource(R.string.theme_system) to {
+                    themeSheet = false
+                    onTheme(AppTheme.SYSTEM)
+                },
+            ),
+            cancelLabel = stringResource(R.string.action_cancel),
+            onCancel = { themeSheet = false },
+            selectedIndex = when (prefs.theme) {
+                AppTheme.LIGHT -> 0
+                AppTheme.DARK -> 1
+                AppTheme.SYSTEM -> 2
             },
         )
     }

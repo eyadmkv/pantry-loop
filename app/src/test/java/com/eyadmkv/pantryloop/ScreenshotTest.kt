@@ -1707,6 +1707,59 @@ class ScreenshotTest {
         ),
     )
 
+    /**
+     * The two choice sheets: the app's own sheet with the grabber, the value in force
+     * ticked, and the rest of the list plain (DEC-045).
+     */
+    @Test
+    fun settingsLanguageSheet() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    IosActionSheetCard(
+                        title = stringResource(R.string.settings_language),
+                        options = listOf(
+                            stringResource(R.string.language_english) to {},
+                            stringResource(R.string.language_arabic) to {},
+                        ),
+                        cancelLabel = stringResource(R.string.action_cancel),
+                        onCancel = {},
+                        selectedIndex = 0,
+                    )
+                }
+            }
+        }
+        capture("settings-language-sheet.png")
+    }
+
+    @Test
+    fun settingsThemeSheet() {
+        compose.setContent {
+            PantryLoopTheme {
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFFF2F2F7)),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    IosActionSheetCard(
+                        title = stringResource(R.string.settings_theme),
+                        options = listOf(
+                            stringResource(R.string.theme_light) to {},
+                            stringResource(R.string.theme_dark) to {},
+                            stringResource(R.string.theme_system) to {},
+                        ),
+                        cancelLabel = stringResource(R.string.action_cancel),
+                        onCancel = {},
+                        selectedIndex = 2,
+                    )
+                }
+            }
+        }
+        capture("settings-theme-sheet.png")
+    }
+
     @Test
     fun shellSettingsDark() = shellSettings(AppTheme.DARK, "shell-settings-dark.png")
 

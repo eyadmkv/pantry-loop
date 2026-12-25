@@ -427,3 +427,28 @@ and nobody has asked for it. The Arabic day count is now a plural in all four pl
 appears in Settings; the notification body ("your warning window is N days") still
 formats its number as a plain string and still reads "14 أيام", which is a string in the
 reminder feature rather than on this screen.
+
+## DEC-045: Language and theme are rows that open a sheet, not controls left open
+
+Date: 2026-12-25. Status: accepted.
+
+Two segmented controls sat open on Settings, so the screen carried the current value
+and every alternative at once, and after DEC-044 they were the only controls on the
+screen that looked like that. They are now ordinary rows - the name on the leading
+edge, the value in force on the trailing edge, a chevron - and tapping one opens the
+app's own sheet: grabber, Cancel in the bar, the choices with a tick on the one in
+force. It is the same sheet a place opens into and the same sheet the reminder window
+opens into, so there is one way to choose something in this app.
+
+**Choosing applies on the tap and closes the sheet in the same frame.** The language
+is a composition locale, not an Activity configuration: the tree redraws in the new
+language and direction with no restart, so nothing is rebuilt under the person's
+finger after the sheet is gone. Theme is a value in the same prefs flow.
+
+**The window control stays open on the screen.** It is the one setting that changes
+what the app does for the person rather than how it looks, it is the reason this
+screen exists, and it was the point of putting it first. Hiding it behind a tap to
+match the other two would make the screen consistent and less useful.
+
+**What it costs.** Two booleans of sheet state and two rows; the segmented control is
+still used for the window and is not deleted.
