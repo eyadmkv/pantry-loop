@@ -19,6 +19,19 @@ android {
         resourceConfigurations += listOf("en", "ar")
     }
 
+    // One debug key for every machine (DEC-041). Without this, AGP creates a key
+    // per machine in ~/.android, and an update signed by a new one cannot install
+    // over the old: Android refuses it and the only way in is an uninstall, which
+    // takes the database with it.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../signing/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false

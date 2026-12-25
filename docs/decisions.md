@@ -236,3 +236,38 @@ produced by the harness, which is worse than a bug: a render is the evidence the
 build is judged on. The harness now passes `BuildConfig.VERSION_NAME`, and renders
 that need a newer release to compare against derive it from that same value, so the
 version on a screenshot cannot drift from the version in the APK again.
+
+## DEC-041: One debug key, kept in the repository
+
+Date: 2026-12-25. Status: accepted.
+
+Every build of this app is a debug build handed to the owner as a file. Android
+will not install an update over an installed app unless both are signed with the
+same key. Until now each machine that cut a build let Gradle create its own key in
+`~/.android/debug.keystore`, so the chain broke: the 0.1.0 build, the two 0.4.0
+builds from the night of the 24th, and the build from the 25th carry three
+different certificates. The only way to install over a mismatch is to uninstall
+first, and that takes the pantry with it - this app keeps everything in one local
+database (DEC-006, DEC-009), so there is no server copy to come back to.
+
+`signing/debug.keystore` is that key, committed, and `app/build.gradle.kts` points
+the debug signing config at it. The alias, the password and the certificate
+digest are in `signing/README.md`. A build from a fresh machine now signs with the
+same certificate as every build before it and installs over the top.
+
+**What this costs.** Anyone with this repository can sign an update that installs
+over the app on the owner's phone. For a sideloaded, local-only app that is the
+right trade: the alternative is a build that cannot be updated in place from a
+new machine, which is the failure that produced this decision. It is a debug key
+and it is not a secret.
+
+**What it does not license.** This is not the key a published build would use. If
+the app ever goes to a store or a release channel, that build gets its own key,
+held outside the repository, and it must not be this one. Nothing here authorises
+using it for anything but debug builds.
+
+**The one-time cost that remains.** Builds already on the phone - everything up to
+and including the 66a8a18 debug build of 25 December - were signed with the key
+that is now in the repository, so the next build installs over them without an
+uninstall. A phone carrying a build signed by a *different* key still needs one
+uninstall, once.
