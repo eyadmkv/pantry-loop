@@ -94,6 +94,7 @@ fun InventoryScreen(
         InventoryHeader(
             title = stringResource(R.string.inventory_title),
             onAdd = onAddItem,
+            showAdd = entries.isNotEmpty(),
             query = filter.query,
             onQuery = { filterHolder.filter = filterHolder.filter.copy(query = it) },
             segmentIndex = if (filter.useSoon) 1 else 0,

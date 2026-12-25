@@ -493,3 +493,34 @@ first.
 **What it costs.** One new route (`Route.Place`) so a place link can open Settings with
 that place's sheet already up, and one nullable parameter on Settings for it. Nothing on
 the Settings screen changed to make this work.
+
+## DEC-047: The empty state is the first-run experience
+
+Date: 2026-12-25. Status: accepted.
+
+A stranger's first ten seconds were the weakest thing in the app. Home, the tab the app
+opens on, said two lines and offered a 15sp "Add" in the corner; Inventory had the
+illustration, the sentence and a filled button; and neither of them said the one thing
+that makes this app worth having over a note in the Notes app.
+
+**Home now draws the same empty state Inventory does** - the pantry illustration, the
+title, one sentence, one filled button - centred in the space it has. Same component,
+same words, because it is the same fact on both tabs: the pantry is empty.
+
+**One action, not two.** With a filled Add item button in the middle of the screen, the
+corner Add above it is the same action a second time, so the header gives up its action
+while the list is empty and keeps it once there is something to add to. That applies to
+both tabs, since Home now carries the same button.
+
+**The sentence is about place and date, not features.** "Everything you add keeps its
+place and its date, and that is how the app knows to warn you before it goes." That is
+the whole product in one line: the place is why the freezer warns later than the fridge
+(DEC-042), the date is why it warns at all, and the warning is the reason to keep it up
+to date. It replaced "Add what is in your kitchen.", which told someone what to do next
+but not why they would want to.
+
+**No first-run screen, no tour, no coach marks.** A single welcome screen would have to
+be dismissed before the one action that matters, and it would say the same sentence the
+empty state already says, in a place the person cannot act from. The empty state is the
+first-run experience: it is what a new install looks at, it carries the reason and the
+button, and it disappears the moment they use it.

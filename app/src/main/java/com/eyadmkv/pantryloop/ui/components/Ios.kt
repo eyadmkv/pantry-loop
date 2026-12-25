@@ -692,7 +692,8 @@ fun IosCheck(checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifi
 @Composable
 fun ScreenTitleRow(
     title: String,
-    actionLabel: String,
+    /** Null when the screen carries its own action and a second one would be noise. */
+    actionLabel: String?,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -712,26 +713,28 @@ fun ScreenTitleRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Row(
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .iosPressable(onAction)
-                .padding(start = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = androidx.compose.ui.res.painterResource(com.eyadmkv.pantryloop.R.drawable.ic_plus),
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = actionLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = tint,
-                maxLines = 1,
-            )
+        if (actionLabel != null) {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .iosPressable(onAction)
+                    .padding(start = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    painter = androidx.compose.ui.res.painterResource(com.eyadmkv.pantryloop.R.drawable.ic_plus),
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tint,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }

@@ -23,6 +23,7 @@ import com.eyadmkv.pantryloop.domain.ShoppingNeed
 import com.eyadmkv.pantryloop.domain.Urgency
 import com.eyadmkv.pantryloop.domain.UrgencyTier
 import com.eyadmkv.pantryloop.ui.components.CardInset
+import com.eyadmkv.pantryloop.ui.components.EmptyState
 import com.eyadmkv.pantryloop.ui.components.IosChevron
 import com.eyadmkv.pantryloop.ui.components.ScreenTitleRow
 import com.eyadmkv.pantryloop.ui.theme.LocalPantryColors
@@ -81,7 +82,9 @@ fun HomeScreen(
             // No workspace selector: there is one workspace and nobody chose it.
             ScreenTitleRow(
                 title = stringResource(R.string.nav_home),
-                actionLabel = stringResource(R.string.action_add),
+                // The empty state carries the filled Add; a corner link above it as
+                // well would be the same action twice (DEC-047).
+                actionLabel = if (entries.isEmpty()) null else stringResource(R.string.action_add),
                 onAction = onAddItem,
                 // The shell already pads the content by the status bar; adding it
                 // again here pushed the title a bar lower than Settings' (DEC-044).
@@ -98,18 +101,20 @@ fun HomeScreen(
         }
 
         if (entries.isEmpty()) {
+            // The same empty state Inventory draws, in the middle of the space Home
+            // has: the illustration, one sentence, and the one button that starts
+            // anything at all (DEC-047).
             item {
-                Column(modifier = Modifier.padding(CardInset)) {
-                    Text(
-                        text = stringResource(R.string.empty_inventory_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.size(Spacing.sm))
-                    Text(
-                        text = stringResource(R.string.empty_inventory_body),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Box(
+                    modifier = Modifier.fillParentMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmptyState(
+                        title = stringResource(R.string.empty_inventory_title),
+                        body = stringResource(R.string.empty_inventory_body),
+                        actionLabel = stringResource(R.string.action_add_item),
+                        onAction = onAddItem,
+                        centered = true,
                     )
                 }
             }

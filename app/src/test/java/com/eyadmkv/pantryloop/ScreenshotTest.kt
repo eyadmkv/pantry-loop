@@ -1337,6 +1337,65 @@ class ScreenshotTest {
     fun shellInventoryBottomArabicDark() =
         shellInventoryScrolledToEnd(AppTheme.DARK, "inventory-bottom-ar-dark.png", arabic = true)
 
+    /**
+     * A stranger's first screen: the empty state carries the illustration, the one
+     * sentence about place and date, and the only button that starts anything. The
+     * header keeps its title and gives up its corner Add, so the action appears
+     * once (DEC-047).
+     */
+    private fun emptyHome(theme: AppTheme, name: String, arabic: Boolean = false) {
+        compose.setContent {
+            Shell(Route.Home, theme) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    HomeScreen(
+                        entries = emptyList(),
+                        needs = emptyList(),
+                        shoppingItems = emptyList(),
+                        prefs = UserPrefs(language = if (arabic) AppLanguage.ARABIC else AppLanguage.ENGLISH),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        onOpenInventory = {},
+                        onOpenShopping = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    fun emptyHomeLight() = emptyHome(AppTheme.LIGHT, "empty-home-light.png")
+
+    @Test
+    fun emptyHomeDark() = emptyHome(AppTheme.DARK, "empty-home-dark.png")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun emptyHomeArabic() = emptyHome(AppTheme.LIGHT, "empty-home-ar.png", arabic = true)
+
+    /** The same empty state on Inventory, with no second Add left in the header. */
+    @Test
+    fun emptyInventoryLight() {
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    InventoryScreen(
+                        entries = emptyList(),
+                        categories = categories,
+                        prefs = UserPrefs(),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("empty-inventory-light.png")
+    }
+
     @Test
     fun shellInventoryLoading() {
         compose.setContent {

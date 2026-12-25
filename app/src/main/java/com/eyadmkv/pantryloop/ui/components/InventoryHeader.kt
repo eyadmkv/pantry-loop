@@ -54,6 +54,11 @@ private const val MAX_FACETS = 4
 fun InventoryHeader(
     title: String,
     onAdd: () -> Unit,
+    /**
+     * False when the list is empty and the empty state carries the filled button:
+     * one action, not two, and a stranger needs the button rather than a corner link.
+     */
+    showAdd: Boolean = true,
     query: String,
     onQuery: (String) -> Unit,
     segmentIndex: Int,
@@ -71,7 +76,7 @@ fun InventoryHeader(
         // The same row Home uses: one name, one worded action.
         ScreenTitleRow(
             title = title,
-            actionLabel = stringResource(R.string.action_add),
+            actionLabel = if (showAdd) stringResource(R.string.action_add) else null,
             onAction = onAdd,
         )
 
