@@ -70,7 +70,7 @@
     <string name="update_available">%1$s متاحة</string>
     <string name="update_row_title">النسخة</string>
     <string name="empty_inventory_title">لا يوجد شيء هنا بعد</string>
-    <string name="empty_inventory_body">كل صنف تضيفه يحتفظ بمكانه وتاريخه، وبهذا يعرف التطبيق أن ينبّهك قبل أن ينتهي.</string>
+    <string name="empty_inventory_body">كل صنف يعرف مكانه وتاريخه، وينبّهك قبل أن ينتهي.</string>
     <string name="empty_search_title">لا توجد أصناف مطابقة</string>
     <string name="empty_search_body">جرّب اسمًا آخر، أو امسح البحث والتصفية.</string>
 

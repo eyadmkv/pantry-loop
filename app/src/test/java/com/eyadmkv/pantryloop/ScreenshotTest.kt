@@ -1555,6 +1555,7 @@ class ScreenshotTest {
         capture("arabic-long-settings.png")
     }
 
+
     @Test
     @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
     fun arabicLongFilterSheet() {

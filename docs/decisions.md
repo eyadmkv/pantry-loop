@@ -512,8 +512,9 @@ corner Add above it is the same action a second time, so the header gives up its
 while the list is empty and keeps it once there is something to add to. That applies to
 both tabs, since Home now carries the same button.
 
-**The sentence is about place and date, not features.** "Everything you add keeps its
-place and its date, and that is how the app knows to warn you before it goes." That is
+**The sentence is about place and date, not features.** "Every item remembers its place
+and its date, so it can warn you before it goes." (Shortened to two lines in DEC-054.)
+That is
 the whole product in one line: the place is why the freezer warns later than the fridge
 (DEC-042), the date is why it warns at all, and the warning is the reason to keep it up
 to date. It replaced "Add what is in your kitchen.", which told someone what to do next
@@ -702,3 +703,19 @@ the user gave it.
 name the full width, and the Settings rows already wrap their labels: both were checked
 with the same strings and needed nothing. Titles stay one line (DEC-030 keeps numerals
 Western, and the screen titles fit at 1.5x).
+
+## DEC-054: The empty-state sentence fits two lines, in both languages
+
+Date: 2026-12-25. Status: accepted.
+
+The sentence DEC-047 chose ran to three lines at 411dp in English. Same fact, fewer
+words: "Every item remembers its place and its date, so it can warn you before it goes."
+Two lines in English and two in Arabic.
+
+**The Arabic is written in Arabic, not translated.** "كل صنف يعرف مكانه وتاريخه، وينبّهك
+قبل أن ينتهي." A word-for-word rendering of the English would be longer and would read
+like a translation. The Arabic keeps the two facts and the warning, uses the verb the app
+already uses for a warning (ينبّه), and ends where a reader expects a sentence to end.
+
+**The Arabic title stays as it is.** "لا يوجد شيء بعد" is the plain way to say the list
+is empty; a warmer phrasing would promise more than an empty pantry can deliver.

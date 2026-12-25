@@ -70,7 +70,7 @@
     <string name="update_available">%1$s available</string>
     <string name="update_row_title">Version</string>
     <string name="empty_inventory_title">Nothing here yet</string>
-    <string name="empty_inventory_body">Everything you add keeps its place and its date, and that is how the app knows to warn you before it goes.</string>
+    <string name="empty_inventory_body">Every item remembers its place and its date, so it can warn you before it goes.</string>
     <string name="empty_search_title">No items match</string>
     <string name="empty_search_body">Try another name, or clear the search and filter.</string>
 
