@@ -219,10 +219,12 @@ fun CapsuleSegmented(
     val colors = LocalPantryColors.current
     Row(
         modifier = modifier
-            .height(36.dp)
+            .height(40.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.fill)
-            .padding(3.dp),
+            // Horizontal only: the segments fill the track's height, so the whole
+            // 40dp answers a tap instead of the 34dp left inside a 3dp inset.
+            .padding(horizontal = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, label ->
@@ -233,6 +235,7 @@ fun CapsuleSegmented(
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(50))
                     .background(if (selected) colors.surfaceRaised else Color.Transparent)
+                    .touchTarget()
                     .iosPressable { onSelect(index) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -319,11 +322,11 @@ fun IosSwitch(
     val colors = LocalPantryColors.current
     val offset by animateFloatAsState(if (checked) 20f else 0f, tween(160), label = "switch")
     val track = if (checked) colors.tint else if (colors.isDark) Color(0xFF39393D) else Color(0xFFE5E5EA)
+    // The track keeps its 51x31 shape; the box around it answers taps at the 48dp
+    // floor, so a thumb that lands a little high still flips the switch.
     Box(
         modifier = modifier
-            .size(width = 51.dp, height = 31.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(track)
+            .touchTarget()
             // toggleable gives the switch its role and its on/off state as well as
             // the tap, which is what a screen reader reads out.
             .then(
@@ -333,17 +336,25 @@ fun IosSwitch(
                     Modifier
                 },
             )
-            .toggleable(value = checked, onValueChange = { onCheckedChange(it) }, role = Role.Switch)
-            .padding(2.dp),
-        contentAlignment = Alignment.CenterStart,
+            .toggleable(value = checked, onValueChange = { onCheckedChange(it) }, role = Role.Switch),
+        contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .offset(x = offset.dp)
-                .size(27.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Color.White),
-        )
+                .size(width = 51.dp, height = 31.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(track)
+                .padding(2.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = offset.dp)
+                    .size(27.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White),
+            )
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui.screens
 
+import com.eyadmkv.pantryloop.ui.components.touchTarget
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -125,12 +126,12 @@ fun ItemDetailsScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .heightIn(min = 44.dp)
+                .heightIn(min = 48.dp)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (showBack) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = stringResource(R.string.action_back),
@@ -249,7 +250,7 @@ fun ItemDetailsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .iosPressable { onSetState(state) }
-                                    .heightIn(min = 44.dp)
+                                    .heightIn(min = 48.dp)
                                     .padding(start = SeparatorInset, end = CardInset),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -339,7 +340,7 @@ fun ItemDetailsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .iosPressable { confirmDelete = true }
-                            .heightIn(min = 44.dp)
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = SeparatorInset),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
@@ -453,7 +454,7 @@ private fun DetailRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.iosPressable(onClick) else Modifier)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(start = SeparatorInset, end = CardInset, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -493,7 +494,7 @@ private fun ActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .iosPressable(onClick)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(start = SeparatorInset, end = CardInset),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -554,7 +555,7 @@ private fun MovementRow(movement: MovementRecord) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(start = SeparatorInset, end = CardInset, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

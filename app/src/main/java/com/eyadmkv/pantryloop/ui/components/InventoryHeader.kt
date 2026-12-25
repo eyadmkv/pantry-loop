@@ -81,14 +81,14 @@ fun InventoryHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = CardInset, vertical = Spacing.xs)
-                .heightIn(min = 36.dp)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(Radius.medium))
                 .background(colors.fill),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .touchTarget()
                     .iosPressable { focus.requestFocus() },
                 contentAlignment = Alignment.Center,
             ) {
@@ -134,7 +134,7 @@ fun InventoryHeader(
             if (query.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .touchTarget()
                         .iosPressable { onQuery("") },
                     contentAlignment = Alignment.Center,
                 ) {

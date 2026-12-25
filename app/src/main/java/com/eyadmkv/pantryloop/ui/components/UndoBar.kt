@@ -77,7 +77,7 @@ fun UndoBar(
                             onAction()
                             onDismiss()
                         }
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                        .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
                 ) {
                     Text(
                         text = actionLabel,

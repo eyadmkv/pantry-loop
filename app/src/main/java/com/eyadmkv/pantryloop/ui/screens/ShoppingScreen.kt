@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui.screens
 
+import com.eyadmkv.pantryloop.ui.components.touchTarget
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
@@ -128,7 +129,7 @@ fun ShoppingScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = SeparatorInset, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -176,7 +177,7 @@ fun ShoppingScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .iosPressableRow(colors.fill) {
                         val text = shoppingListText(
                             title = shareTitle,
@@ -209,7 +210,7 @@ fun ShoppingScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 44.dp)
+                .heightIn(min = 48.dp)
                 .iosPressableRow(colors.fill) { quickAddOpen = true }
                 .padding(horizontal = SeparatorInset, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -533,7 +534,7 @@ internal fun EditShoppingItemSheetContent(
                         color = iosTint(),
                         modifier = Modifier
                             .iosPressable(onDismiss)
-                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                            .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
                     )
                     Text(
                         text = stringResource(R.string.shopping_edit_title),
@@ -549,7 +550,7 @@ internal fun EditShoppingItemSheetContent(
                         color = if (valid) iosTint() else iosTint().copy(alpha = 0.4f),
                         modifier = Modifier
                             .iosPressable { if (valid) onSave(name.trim(), parsed, unit) }
-                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                            .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
                     )
                 }
                 Column(modifier = Modifier.padding(horizontal = 20.dp)) {

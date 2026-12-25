@@ -1,5 +1,6 @@
 package com.eyadmkv.pantryloop.ui.screens
 
+import com.eyadmkv.pantryloop.ui.components.touchTarget
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -213,7 +214,7 @@ internal fun ManageSheetContent(
                 color = iosTint(),
                 modifier = Modifier
                     .iosPressable(onDismiss)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
             )
             Text(
                 text = if (row == null) newTitle else title,
@@ -235,7 +236,7 @@ internal fun ManageSheetContent(
                                 onSave(name.trim()) { ok -> if (!ok) refused = true }
                             }
                         }
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                        .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
                 )
             } else {
                 Spacer(Modifier.width(60.dp))

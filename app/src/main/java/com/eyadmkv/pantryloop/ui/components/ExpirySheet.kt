@@ -144,7 +144,7 @@ fun ExpirySheetContent(
                 color = iosTint(),
                 modifier = Modifier
                     .iosPressable(onDismiss)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
             )
             Text(
                 text = stringResource(R.string.expiry_sheet_title),
@@ -160,7 +160,7 @@ fun ExpirySheetContent(
                 color = iosTint(),
                 modifier = Modifier
                     .iosPressable { onPick(pending) }
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
             )
         }
 
@@ -205,7 +205,7 @@ fun ExpirySheetContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .iosPressable { onPick(date) }
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = SeparatorInset, end = CardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -243,7 +243,7 @@ fun ExpirySheetContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .iosPressable { onPick(null) }
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 48.dp)
                     .padding(start = SeparatorInset, end = CardInset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -315,7 +315,7 @@ private fun ExpiryCalendar(
             },
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CalendarArrow(
@@ -373,7 +373,7 @@ private fun ExpiryCalendar(
                             Box(
                                 modifier = Modifier
                                     .padding(2.dp)
-                                    .size(38.dp)
+                                    .size(44.dp)
                                     .clip(RoundedCornerShape(50))
                                     .then(
                                         if (isSelected) {
@@ -417,7 +417,7 @@ private fun ExpiryCalendar(
 
         // One explicit switch, because a locale alone cannot answer for everyone.
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

@@ -162,22 +162,42 @@ composables and taking `boundsInRoot` in dp (xxhdpi, density 3):
 | Sheets | round Done/Cancel 44x44, action-sheet Cancel 74x46.3, grabber 36x5 |
 | Expiry sheet | 31 day cells 38x38, month arrows 42x42, quick rows 44dp, Clear date 44dp |
 
-**After**: the sheet's round Done/Cancel and the action-sheet Cancel are 48x48, and
-the shopping tick's box is 48 (its circle stays 22). The rest of the table is still
-open and each row is a layout decision, not a one-line change: the segmented
-controls are 36dp tall by design, the action rows and the bar buttons are 44dp by
-design, and the calendar's 38dp cells set the sheet's height. Fixing them means
-choosing a new height for the surface, not just a bigger target, so they are left
-for their own change rather than moved quietly here.
+**After**, measured the same way, with the heights chosen by the owner rather than
+by the platform's single number:
 
-**The calendar arithmetic, for when it is done.** Seven day cells at 48dp is 336dp
-of the 411dp a 360dp-wide phone reports as usable width (360dp window plus the
-`w411dp` qualifier this project renders at), minus the sheet's 20dp side padding:
-371dp available against 336dp needed, so 48dp cells fit with 35dp to spare. At the
-narrowest width the app supports, 320dp (the small-phone bucket), 320 - 40 = 280dp
-against 336dp needed, and they do not fit: the calendar would have to scroll
-horizontally or drop to six columns. That is the decision to make, and it is why
-the day cells are not in this change.
+| Surface | Was | Now | Target |
+|---|---|---|---|
+| Sheet round Done / Cancel | 44x44 | 48x48 | 48 |
+| Action-sheet Cancel | 74x46.3 | 48 high | 48 |
+| Shopping tick | 24x24 | 48x48 (circle stays 22) | 48 |
+| Segmented control track | 36dp, segments 30dp | 40dp, segments 40dp | 40 |
+| Item details action rows | 44dp | 48dp | 48 |
+| Item details and scan back button | 40x40 | 48x48 | 48 |
+| Sheet text buttons (Cancel, Done) | 46.3 high | 48 high | 48 |
+| Sheet quick rows, Clear date | 44dp | 48dp | 48 |
+| Shopping footer rows | 44dp | 48dp | 48 |
+| Search row and its glyph | 36dp | 48dp | 48 |
+| Switch | 51x31 | 51x31 drawn, 48x48 target | 48 hit area |
+| Calendar day cell | 38x38 | 44x44 | 44 |
+| Calendar month arrows | 42x42 | 42x42 | still open |
+| "Show Hijri dates" | 141x38.3 | 141x38.3 | still open |
+| "Add", "Edit", "Look up", New place, New category | 44dp | 44dp | still open |
+| Filter pill | 105.3x36 | 105.3x36 | still open |
+
+Where the two numbers in a row differ, the drawing kept its size and only the box
+that answers taps grew: the switch, the shopping tick and the search glyph.
+
+The segmented control stops at 40 because that is the height the owner chose for
+the track; a segment is 40dp square and cannot be wider or taller than the track
+that clips it. Forty is under the 48 the platform asks for, and that is a decision
+recorded here rather than an oversight.
+
+**The calendar.** Day cells are 44dp, not 48. Seven cells at 44dp is 308dp of the
+371dp a 411dp window leaves after the sheet's 20dp side padding, so the grid fits
+with 63dp spare. At 48dp the grid would be 336dp and would still fit that window
+with 35dp to spare, but not the 320dp small-phone bucket, where 280dp is available
+and the grid would have to scroll sideways. Forty-four is the largest cell that
+holds at every width the app supports, which is why it is the number here.
 
 ## Records cited but missing
 

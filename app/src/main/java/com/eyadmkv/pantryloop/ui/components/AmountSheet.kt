@@ -117,7 +117,7 @@ fun AmountSheet(
                 color = iosTint(),
                 modifier = Modifier
                     .iosPressable(onDismiss)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
             )
             Text(
                 text = title,
@@ -133,7 +133,7 @@ fun AmountSheet(
                 color = if (state.valid) iosTint() else iosTint().copy(alpha = 0.4f),
                 modifier = Modifier
                     .iosPressable { if (state.valid) amount?.let(onConfirm) }
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .touchTarget().padding(horizontal = 12.dp, vertical = 14.dp),
             )
         }
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
