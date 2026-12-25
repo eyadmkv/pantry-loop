@@ -582,10 +582,10 @@ fun StockLedgerRow(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    // One line, like the stepper beside it: a wrapped name would make
-                    // this row taller than the one above it, which is the misalignment
-                    // the spec's single row height exists to prevent.
-                    maxLines = 1,
+                    // Two lines, then an ellipsis. A row that grows is a smaller
+                    // problem than a name cut after four words, and Arabic reaches
+                    // that length far sooner than English does (DEC-053).
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 }
@@ -594,7 +594,9 @@ fun StockLedgerRow(
                         text = place,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        // A place name can be a phrase too ("الرف العلوي في المخزن"),
+                        // so it wraps to two lines rather than ending in an ellipsis.
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 18.dp * fontScale.coerceIn(1f, 2f)),
                     )
@@ -638,8 +640,10 @@ fun StockLedgerRow(
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
-                        // One line everywhere, so every row is the same height.
-                        maxLines = 1,
+                        // Two lines, then an ellipsis: a long name wraps instead of
+                        // being sliced after four words (DEC-053). Rows are a
+                        // minimum height, not a fixed one, so the row grows with it.
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (place != null) {
@@ -647,7 +651,7 @@ fun StockLedgerRow(
                             text = place,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

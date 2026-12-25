@@ -193,6 +193,8 @@ class ScreenshotTest {
         unused: String?,
         state: StockState? = null,
         source: com.eyadmkv.pantryloop.domain.LotSource = com.eyadmkv.pantryloop.domain.LotSource.PURCHASE,
+        placeName: String? = null,
+        placeKey: String? = null,
     ) = InventoryEntry(
         lotId = "lot-$id",
         foodId = "food-$id",
@@ -203,12 +205,15 @@ class ScreenshotTest {
         stockState = state,
         lowThreshold = null,
         expiryDate = expiry,
-        locationKey = when (locationId) {
-            "loc-fridge" -> "fridge"
-            "loc-freezer" -> "freezer"
+        // A place the user named has no built-in key at all: its name is the label.
+        locationKey = when {
+            placeKey != null -> placeKey
+            placeName != null -> null
+            locationId == "loc-fridge" -> "fridge"
+            locationId == "loc-freezer" -> "freezer"
             else -> "pantry"
         },
-        locationName = null,
+        locationName = placeName,
         locationId = locationId,
         categoryId = when (id) {
             "1", "2", "4" -> "cat-dairy"
@@ -1394,6 +1399,198 @@ class ScreenshotTest {
             }
         }
         capture("empty-inventory-light.png")
+    }
+
+    // ---- Arabic that runs long, written the way a person writes it (DEC-053) ----
+
+    private val longArabicEntries = listOf(
+        entry(
+            "21", "علبة زبادي يوناني كامل الدسم بالعسل",
+            TrackingMode.QUANTITY, 2.0, MeasureUnit.PIECE, today.plusDays(2), "loc-shelf", null, null,
+            placeName = "الرف العلوي في المخزن",
+        ),
+        entry(
+            "22", "دجاج مشوي بالتوابل مع الأرز والخضار",
+            TrackingMode.QUANTITY, 1.0, MeasureUnit.PIECE, today.plusDays(5), "loc-freezer", "freezer", null,
+        ),
+        entry(
+            "23", "عصير برتقال طازج معصور في البيت",
+            TrackingMode.QUANTITY, 1.0, MeasureUnit.LITER, today.minusDays(1), "loc-fridge", "fridge", null,
+        ),
+        entry(
+            "24", "جبنة بيضاء بلدية من السوق",
+            TrackingMode.STOCK_STATE, null, null, null, "loc-fridge", "fridge", null,
+            state = StockState.LOW,
+        ),
+        // A place the user created and named, the way Settings lets them.
+        entry(
+            "25", "زيت زيتون بكر ممتاز",
+            TrackingMode.QUANTITY, 1.0, MeasureUnit.LITER, today.plusDays(40),
+            "loc-shelf", null, null,
+            placeName = "الرف العلوي في المخزن",
+        ),
+    )
+
+    private val longArabicCategories = listOf(
+        CategoryEntity("cat-bakery", null, "مخبوزات وحلويات", 0),
+        CategoryEntity("cat-jars", null, "معلبات ومخللات منزلية", 1),
+    )
+
+    private val longArabicPlaces = listOf(
+        StorageLocationEntity("loc-shelf", null, "الرف العلوي في المخزن", 0),
+        StorageLocationEntity("loc-spice", null, "درج البهارات والتوابل", 1),
+    )
+
+    private fun longArabicInventory(name: String) {
+        compose.setContent {
+            Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    InventoryScreen(
+                        entries = longArabicEntries,
+                        categories = longArabicCategories,
+                        prefs = UserPrefs(language = AppLanguage.ARABIC),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture(name)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun arabicLongInventory() = longArabicInventory("arabic-long-inventory.png")
+
+    /** The same strings at the largest text size the app supports, where it breaks first. */
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun arabicLongInventoryLargeText() {
+        compose.setContent {
+            ProvideAppLanguage(AppLanguage.ARABIC) {
+                val base = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(base.density, 1.5f),
+                    androidx.compose.ui.platform.LocalLayoutDirection provides
+                        androidx.compose.ui.unit.LayoutDirection.Rtl,
+                ) {
+                    Shell(Route.Inventory, AppTheme.LIGHT) { padding ->
+                        androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                            InventoryScreen(
+                                entries = longArabicEntries,
+                                categories = longArabicCategories,
+                                prefs = UserPrefs(language = AppLanguage.ARABIC),
+                                today = today,
+                                onOpenItem = {},
+                                onAddItem = {},
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        capture("arabic-long-inventory-1.5x.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun arabicLongHome() {
+        compose.setContent {
+            Shell(Route.Home, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    HomeScreen(
+                        entries = longArabicEntries,
+                        needs = emptyList(),
+                        shoppingItems = emptyList(),
+                        prefs = UserPrefs(language = AppLanguage.ARABIC),
+                        today = today,
+                        onOpenItem = {},
+                        onAddItem = {},
+                        onOpenInventory = {},
+                        onOpenShopping = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("arabic-long-home.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun arabicLongSettings() {
+        compose.setContent {
+            Shell(Route.Settings, AppTheme.LIGHT) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    SettingsScreen(
+                        prefs = UserPrefs(language = AppLanguage.ARABIC),
+                        currentVersion = BuildConfig.VERSION_NAME,
+                        onLanguage = {},
+                        onTheme = {},
+                        onWindowDays = {},
+                        onReminders = {},
+                        locations = longArabicPlaces,
+                        categories = longArabicCategories,
+                        entries = longArabicEntries,
+                        placeActions = com.eyadmkv.pantryloop.ui.screens.ManageActions(
+                            create = { _, result -> result(true) },
+                            rename = { _, _, result -> result(true) },
+                            archive = { _, _, _ -> },
+                        ),
+                        categoryActions = com.eyadmkv.pantryloop.ui.screens.ManageActions(
+                            create = { _, result -> result(true) },
+                            rename = { _, _, result -> result(true) },
+                            archive = { _, _, _ -> },
+                        ),
+                        exportJson = { _, _ -> },
+                        restoreJson = { _, _, _ -> },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        capture("arabic-long-settings.png")
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+    fun arabicLongFilterSheet() {
+        val sheetListState = androidx.compose.foundation.lazy.LazyListState()
+        compose.setContent {
+            ProvideAppLanguage(AppLanguage.ARABIC) {
+                PantryLoopTheme(theme = AppTheme.LIGHT) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides
+                            androidx.compose.ui.unit.LayoutDirection.Rtl,
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            Modifier.fillMaxSize().background(Color(0xFF6E6E73)),
+                            contentAlignment = Alignment.BottomCenter,
+                        ) {
+                            IosSheetSurface(
+                                title = stringResource(R.string.filter_title),
+                                onDismiss = {},
+                                confirmEnabled = true,
+                                detent = SheetDetent.Full,
+                                showConfirm = false,
+                            ) {
+                                FilterSheetContent(
+                                    filter = InventoryFilter(),
+                                    categories = longArabicCategories,
+                                    locations = longArabicPlaces,
+                                    onChange = {},
+                                    listState = sheetListState,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        capture("arabic-long-filter-sheet.png")
     }
 
     @Test

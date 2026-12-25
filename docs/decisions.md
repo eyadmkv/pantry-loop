@@ -669,3 +669,36 @@ app; and a backup file exists only when someone makes one.
 Two rules for keeping it honest. If a network call is added, the page changes in the
 same commit. If a switch changes the default, the page changes with it. The page is
 part of the build's contract, not documentation about it.
+
+
+## DEC-053: A long name wraps, it is never sliced
+
+Date: 2026-12-25. Status: accepted.
+
+Arabic runs longer than English for the same sentence, so a name that looks comfortable
+in English is already at the edge in Arabic. The ledger row used to hold every name to
+one line with an ellipsis, on the argument that a wrapped name makes one row taller than
+the next. Tested with names a person actually writes - "عصير برتقال طازج معصور في البيت",
+"علبة زبادي يوناني كامل الدسم بالعسل" - that argument loses: the row read "عصير برتقال
+طازج مع…" and the rest of the name existed nowhere on the screen. A row that is a little
+taller than its neighbour is a smaller problem than a name cut after four words.
+
+**The name gets two lines, then an ellipsis.** Two lines covers a real product name in
+both languages, including at 1.5x text, where the row already stacks its value line under
+the name. Beyond two lines the row would stop reading as a list. The row's height is a
+minimum, not a fixed height, so only the rows that need the second line grow.
+
+**A place name is a phrase too.** "الرف العلوي في المخزن" is what the user typed when
+they made the place, so the row's place line gets the same two lines.
+
+**A place the user named is not "No place".** Found while testing the above: Inventory
+grouped rows by place key and labelled the group with `locationLabel(key, null)`, which
+knows only the three built-in places. Every place the user created therefore collected
+under "No place" in Inventory, while Home showed its real name. The header now takes the
+name from the rows in that group, so a custom place heads its own section with the words
+the user gave it.
+
+**What stayed as it is.** The filter sheet's category and place rows already give a long
+name the full width, and the Settings rows already wrap their labels: both were checked
+with the same strings and needed nothing. Titles stay one line (DEC-030 keeps numerals
+Western, and the screen titles fit at 1.5x).

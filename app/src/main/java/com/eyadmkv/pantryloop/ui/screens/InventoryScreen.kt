@@ -171,8 +171,14 @@ fun InventoryScreen(
                     } else {
                         groups.forEach { (key, rows) ->
                             item(key = "label-" + (key ?: "none")) {
+                                // A place the user named themselves is not one of the
+                                // three built-ins, so its label comes from the rows
+                                // that sit in it. Without this every custom place
+                                // collected under "No place" while Home showed its
+                                // name (DEC-053).
                                 IosSectionHeader(
-                                    text = locationLabel(key, null)
+                                    text = locationLabel(key, rows.firstOrNull()?.locationName)
+                                        ?: key?.takeIf { it.isNotBlank() }
                                         ?: stringResource(R.string.location_other),
                                     trailing = rows.size.toString(),
                                 )
