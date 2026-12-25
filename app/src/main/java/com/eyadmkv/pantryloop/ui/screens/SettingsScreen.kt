@@ -775,7 +775,8 @@ fun SettingsScreen(
             newTitle = stringResource(R.string.manage_new_place),
             contentsHeader = stringResource(R.string.manage_place_contents),
             contentsEmpty = stringResource(R.string.manage_place_empty_list),
-            archiveLabel = stringResource(R.string.manage_archive_place),
+            // The action names the place: "Archive Shelf", not "Archive this place".
+            archiveLabel = stringResource(R.string.manage_archive_place, placeRow?.label.orEmpty()),
             archiveHint = pluralStringResource(
                 R.plurals.manage_archive_place_hint,
                 placeRow?.contents?.size ?: 0,
@@ -915,7 +916,7 @@ fun SettingsScreen(
             newTitle = stringResource(R.string.manage_new_category),
             contentsHeader = stringResource(R.string.manage_category_contents),
             contentsEmpty = stringResource(R.string.manage_category_empty_list),
-            archiveLabel = stringResource(R.string.manage_archive_category),
+            archiveLabel = stringResource(R.string.manage_archive_category, categoryRow?.label.orEmpty()),
             archiveHint = pluralStringResource(
                 R.plurals.manage_archive_category_hint,
                 categoryRow?.contents?.size ?: 0,

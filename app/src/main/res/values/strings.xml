@@ -347,8 +347,8 @@
     <string name="manage_category_empty_list">Nothing is filed here yet.</string>
     <string name="manage_name_refused">That name is already in use.</string>
     <string name="manage_built_in">Built in. It cannot be renamed or archived.</string>
-    <string name="manage_archive_place">Archive this place</string>
-    <string name="manage_archive_category">Archive this category</string>
+    <string name="manage_archive_place">Archive %1$s</string>
+    <string name="manage_archive_category">Archive %1$s</string>
     <string name="place_archived">%1$s archived</string>
     <string name="category_archived">%1$s archived</string>
     <string name="manage_added">%1$s added</string>
@@ -358,12 +358,12 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <plurals name="manage_archive_place_hint">
-        <item quantity="one">%1$d item will have no place.</item>
-        <item quantity="other">%1$d items will have no place.</item>
+        <item quantity="one">%1$d item will have no place, its window goes with the place, and you can undo this.</item>
+        <item quantity="other">%1$d items will have no place, its window goes with the place, and you can undo this.</item>
     </plurals>
     <plurals name="manage_archive_category_hint">
-        <item quantity="one">%1$d item will have no category.</item>
-        <item quantity="other">%1$d items will have no category.</item>
+        <item quantity="one">%1$d item will have no category, and you can undo this.</item>
+        <item quantity="other">%1$d items will have no category, and you can undo this.</item>
     </plurals>
 
     <!-- expiry sheet -->

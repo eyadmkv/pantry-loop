@@ -374,8 +374,8 @@
     <string name="manage_category_empty_list">لا شيء يندرج هنا بعد.</string>
     <string name="manage_name_refused">هذا الاسم مستخدم بالفعل.</string>
     <string name="manage_built_in">مدمج. لا يمكن تغيير اسمه أو أرشفته.</string>
-    <string name="manage_archive_place">أرشفة هذا المكان</string>
-    <string name="manage_archive_category">أرشفة هذه الفئة</string>
+    <string name="manage_archive_place">أرشفة %1$s</string>
+    <string name="manage_archive_category">أرشفة %1$s</string>
     <string name="place_archived">تمت أرشفة %1$s</string>
     <string name="category_archived">تمت أرشفة %1$s</string>
     <string name="manage_added">أُضيف %1$s</string>
@@ -389,20 +389,20 @@
         <item quantity="other">%1$s عنصر</item>
     </plurals>
     <plurals name="manage_archive_place_hint">
-        <item quantity="zero">لن يتأثر أي عنصر.</item>
-        <item quantity="one">عنصر واحد سيبقى بلا مكان.</item>
-        <item quantity="two">عنصران سيبقيان بلا مكان.</item>
-        <item quantity="few">%1$s عناصر ستبقى بلا مكان.</item>
-        <item quantity="many">%1$s عنصرًا سيبقى بلا مكان.</item>
-        <item quantity="other">%1$s عنصر سيبقى بلا مكان.</item>
+        <item quantity="zero">لا شيء فيه، وينتهي معه إعداد النافذة، ويمكنك التراجع.</item>
+        <item quantity="one">عنصر واحد سيبقى بلا مكان، وينتهي معه إعداد النافذة، ويمكنك التراجع.</item>
+        <item quantity="two">عنصران سيبقيان بلا مكان، وينتهي معه إعداد النافذة، ويمكنك التراجع.</item>
+        <item quantity="few">%1$d عناصر ستبقى بلا مكان، وينتهي معه إعداد النافذة، ويمكنك التراجع.</item>
+        <item quantity="many">%1$d عنصرًا سيبقى بلا مكان، وينتهي معه إعداد النافذة، ويمكنك التراجع.</item>
+        <item quantity="other">%1$d عنصر سيبقى بلا مكان، وينتهي معه إعداد النافذة، ويمكنك التراجع.</item>
     </plurals>
     <plurals name="manage_archive_category_hint">
-        <item quantity="zero">لن يتأثر أي عنصر.</item>
-        <item quantity="one">عنصر واحد سيبقى بلا فئة.</item>
-        <item quantity="two">عنصران سيبقيان بلا فئة.</item>
-        <item quantity="few">%1$s عناصر ستبقى بلا فئة.</item>
-        <item quantity="many">%1$s عنصرًا سيبقى بلا فئة.</item>
-        <item quantity="other">%1$s عنصر سيبقى بلا فئة.</item>
+        <item quantity="zero">لا شيء فيه، ويمكنك التراجع.</item>
+        <item quantity="one">عنصر واحد سيبقى بلا فئة، ويمكنك التراجع.</item>
+        <item quantity="two">عنصران سيبقيان بلا فئة، ويمكنك التراجع.</item>
+        <item quantity="few">%1$d عناصر ستبقى بلا فئة، ويمكنك التراجع.</item>
+        <item quantity="many">%1$d عنصرًا سيبقى بلا فئة، ويمكنك التراجع.</item>
+        <item quantity="other">%1$d عنصر سيبقى بلا فئة، ويمكنك التراجع.</item>
     </plurals>
 
     <!-- expiry sheet -->
