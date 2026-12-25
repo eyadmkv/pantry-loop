@@ -772,3 +772,26 @@ hardware button and the gesture behave the same as them.
 Two tests hold it: back from the add screen lands on the list and the Activity is
 not finishing, and back from an item lands on the list it came from.
 
+## DEC-057: Secondary text clears the contrast floor, and the segment grows with its text
+
+Date: 2026-12-25. Status: accepted.
+
+Two defects a person would see.
+
+**Secondary text was 4.42:1 on the canvas.** #6C7176 on #F2F2F7, just under the 4.5
+floor, and it is the colour of every card subtitle and every date line. It is now
+#65696E, which measures 4.95 on the canvas, 5.53 on a card and 5.05 on the subtle
+surface: the same quiet grey, four points darker. Nothing else moved. Every other
+text colour in the theme already clears 4.5 on every surface it sits on, in both
+themes: primary 15.98, tint 6.20, warning 5.55, danger 5.11, success 6.03, label2
+4.69 on the canvas, and in dark mode everything is 6.0 or better. label3 stays at
+1.98 because it is never text: it is the disabled stepper's icon tint, and a
+disabled control has no contrast requirement.
+
+**The segmented control clipped its labels at large text.** It held a fixed 40dp
+height while the label grew to 22.5dp at 1.5x, so the track cut the text. The height
+now comes from the content plus padding, with 40dp as the floor, so nothing changes
+at normal text. The thumb and the track both take a percentage radius, which keeps
+the two curves concentric at whatever height the control reaches instead of a
+second hard-coded number that would drift the moment the first one changed.
+

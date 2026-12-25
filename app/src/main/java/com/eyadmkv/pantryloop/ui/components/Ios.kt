@@ -230,12 +230,15 @@ fun CapsuleSegmented(
     val colors = LocalPantryColors.current
     Row(
         modifier = modifier
-            .height(40.dp)
+            // The track grows with its text instead of holding a fixed 40: at 1.5x
+            // the labels were taller than the capsule and the track clipped them.
+            // 40 stays the floor, so nothing moves at normal text.
+            .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(50))
             .background(colors.fill)
-            // Horizontal only: the segments fill the track's height, so the whole
-            // 40dp answers a tap instead of the 34dp left inside a 3dp inset.
-            .padding(horizontal = 3.dp),
+            // A 3dp inset on every side, so the thumb sits inside the track the same
+            // distance at the ends and along the edges.
+            .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, label ->
@@ -243,15 +246,14 @@ fun CapsuleSegmented(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    // Concentric with the track: the segment sits 3dp inside it, so
-                    // its radius is the track's 20 minus that gap, 17, not a full
-                    // pill. A 20 here puts the selected corner on the same curve as
-                    // the track's, 3dp in, which is visible at the ends.
-                    .clip(RoundedCornerShape(17.dp))
+                    // A percentage radius on both track and thumb: whatever height the
+                    // control grows to, the two curves stay concentric without a
+                    // second number to keep in sync.
+                    .clip(RoundedCornerShape(50))
                     .background(if (selected) colors.controlSelected else Color.Transparent)
                     .touchTarget()
-                    .iosPressable { onSelect(index) },
+                    .iosPressable { onSelect(index) }
+                    .padding(horizontal = Spacing.sm, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

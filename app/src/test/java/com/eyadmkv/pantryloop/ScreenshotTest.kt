@@ -1520,7 +1520,7 @@ class ScreenshotTest {
         capture("arabic-long-home.png")
     }
 
-    private fun longArabicSettings(name: String, fontScale: Float = 1f) {
+    private fun longArabicSettings(name: String, fontScale: Float = 1f, language: AppLanguage = AppLanguage.ARABIC) {
         compose.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
@@ -1560,6 +1560,23 @@ class ScreenshotTest {
     @Test
     @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
     fun arabicLongSettings() = longArabicSettings("arabic-long-settings.png")
+
+    /** The segmented control at normal text and at 1.5x, in English. */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+    fun segmentsEnglishNormalText() = longArabicSettings(
+        "segments-en-1x.png",
+        fontScale = 1f,
+        language = AppLanguage.ENGLISH,
+    )
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi")
+    fun segmentsEnglishLargeText() = longArabicSettings(
+        "segments-en-1.5x.png",
+        fontScale = 1.5f,
+        language = AppLanguage.ENGLISH,
+    )
 
     @Test
     @Config(sdk = [34], qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
