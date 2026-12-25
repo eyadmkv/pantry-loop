@@ -244,7 +244,11 @@ fun CapsuleSegmented(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(50))
+                    // Concentric with the track: the segment sits 3dp inside it, so
+                    // its radius is the track's 20 minus that gap, 17, not a full
+                    // pill. A 20 here puts the selected corner on the same curve as
+                    // the track's, 3dp in, which is visible at the ends.
+                    .clip(RoundedCornerShape(17.dp))
                     .background(if (selected) colors.controlSelected else Color.Transparent)
                     .touchTarget()
                     .iosPressable { onSelect(index) },
